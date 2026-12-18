@@ -1,6 +1,12 @@
 package okhttp3;
 
 public class Response {
+    public int code() { return 0; }
+    public boolean isSuccessful() { return false; }
+    public String header(String name) { return null; }
+    public ResponseBody body() { return null; }
+    public Builder newBuilder() { return new Builder(); }
+
     public static class Builder {
         public Builder() {}
         public Builder request(Request request) { return this; }
