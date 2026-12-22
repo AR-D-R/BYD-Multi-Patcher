@@ -130,13 +130,16 @@ final class AbrpInstallEngine {
             boolean locationDexPatched = false;
             boolean ttsDexPatched = false;
             boolean hookNeeded = directBydBattery || nativeBydTts;
-            String debugDexName = hookNeeded ? "classes9.dex" : "classes8.dex";
-            if (hookNeeded && source.getEntry("classes8.dex") != null) {
-                throw new IllegalArgumentException("ABRP base.apk already contains classes8.dex; BYD Multi Patcher runtime hook slot is not free");
+            // 8.0.4 has 3 DEX files: classes.dex, classes2.dex, classes3.dex
+            // Free slots for injection: classes4.dex, classes5.dex
+            String directHookDexName = hookNeeded ? "classes4.dex" : null;
+            String debugDexName = enableDebugLogging ? (hookNeeded ? "classes5.dex" : "classes4.dex") : null;
+
+            if (hookNeeded && source.getEntry(directHookDexName) != null) {
+                throw new IllegalArgumentException("ABRP base.apk already contains " + directHookDexName + "; BYD Multi Patcher runtime hook slot is not free");
             }
             if (enableDebugLogging && source.getEntry(debugDexName) != null) {
-                throw new IllegalArgumentException("ABRP base.apk already contains " + debugDexName
-                        + "; privacy-safe debug logger slot is not free");
+                throw new IllegalArgumentException("ABRP base.apk already contains " + debugDexName + "; privacy-safe debug logger slot is not free");
             }
             for (Enumeration<? extends ZipEntry> entries = source.entries(); entries.hasMoreElements();) {
                 ZipEntry entry = entries.nextElement();
@@ -146,22 +149,27 @@ final class AbrpInstallEngine {
                 if ("AndroidManifest.xml".equals(name)) {
                     data = AbrpPatchUtil.patchManifestForByd(data, directBydBattery, nativeBydTts);
                     if (enableDebugLogging) {
-                        data = ManifestElementUtil.addApplicationProvider(
-                                data, DEBUG_PROVIDER, DEBUG_AUTHORITY, true);
+                        data = ManifestElementUtil.addApplicationProvider(data, DEBUG_PROVIDER, DEBUG_AUTHORITY, true);
                     }
                     manifestPatched = true;
                 } else if ("assets/index.android.bundle".equals(name)) {
                     data = AbrpPatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
                     bundlePatched = true;
-                } else if ("classes3.dex".equals(name)) {
+                } else if ("classes.dex".equals(name)) {
+                    // MainApplication is in classes.dex in 8.0.4
                     if (directBydBattery) data = AbrpDexUtil.makeMainApplicationSubclassable(data);
                     mainApplicationDexPatched = true;
-                } else if ("classes5.dex".equals(name)) {
+                } else if ("classes2.dex".equals(name)) {
+                    // Location patches and TTS redirect are both in classes2.dex in 8.0.4
                     data = AbrpDexUtil.forceAndroidLocationManager(data);
                     locationDexPatched = true;
-                } else if ("classes7.dex".equals(name)) {
-                    if (nativeBydTts) data = AbrpDexUtil.redirectTextToSpeechToByd(data);
+                    if (nativeBydTts) {
+                        data = AbrpDexUtil.redirectTextToSpeechToByd(data);
+                    }
                     ttsDexPatched = true;
+                } else if ("classes3.dex".equals(name)) {
+                    // No patches needed for classes3.dex in 8.0.4, but verify it exists
+                    ttsDexPatched = true; // TTS already handled in classes2.dex
                 }
                 writeEntry(zip, counted.count, entry, data);
             }
@@ -177,7 +185,7 @@ final class AbrpInstallEngine {
                 if (directDex.length < 256 || directDex[0] != 'd' || directDex[1] != 'e' || directDex[2] != 'x') {
                     throw new IOException("Generated ABRP runtime hook DEX is missing or invalid");
                 }
-                ZipEntry directHook = new ZipEntry("classes8.dex");
+                ZipEntry directHook = new ZipEntry(directHookDexName);
                 directHook.setMethod(ZipEntry.DEFLATED);
                 writeEntry(zip, counted.count, directHook, directDex);
             }
@@ -207,18 +215,20 @@ final class AbrpInstallEngine {
         try (ZipFile zip = new ZipFile(output)) {
             ZipEntry bundle = zip.getEntry("assets/index.android.bundle");
             ZipEntry manifest = zip.getEntry("AndroidManifest.xml");
+            ZipEntry classes1 = zip.getEntry("classes.dex");
+            ZipEntry classes2 = zip.getEntry("classes2.dex");
             ZipEntry classes3 = zip.getEntry("classes3.dex");
-            ZipEntry classes5 = zip.getEntry("classes5.dex");
-            ZipEntry classes7 = zip.getEntry("classes7.dex");
-            ZipEntry directHook = zip.getEntry("classes8.dex");
             boolean hookNeeded = directBydBattery || nativeBydTts;
-            String debugDexName = hookNeeded ? "classes9.dex" : "classes8.dex";
-            ZipEntry debugHook = zip.getEntry(debugDexName);
-            if (bundle == null || manifest == null || classes3 == null || classes5 == null || classes7 == null
+            String directHookDexName = hookNeeded ? "classes4.dex" : null;
+            String debugDexName = enableDebugLogging ? (hookNeeded ? "classes5.dex" : "classes4.dex") : null;
+            ZipEntry directHook = hookNeeded ? zip.getEntry(directHookDexName) : null;
+            ZipEntry debugHook = enableDebugLogging ? zip.getEntry(debugDexName) : null;
+
+            if (bundle == null || manifest == null || classes1 == null || classes2 == null || classes3 == null
                     || (hookNeeded && directHook == null)
                     || (!hookNeeded && !enableDebugLogging && directHook != null)
                     || (enableDebugLogging && debugHook == null)
-                    || (!enableDebugLogging && zip.getEntry("classes9.dex") != null)) {
+                    || (!enableDebugLogging && zip.getEntry("classes5.dex") != null)) {
                 throw new IOException("Patched ABRP base.apk is incomplete or has an unexpected BYD Multi Patcher runtime/debug DEX");
             }
             byte[] manifestBytes = IoUtil.readAll(zip.getInputStream(manifest));
@@ -226,20 +236,22 @@ final class AbrpInstallEngine {
             int debugProviders = ManifestElementUtil.countApplicationProvider(manifestBytes, DEBUG_PROVIDER);
             int expectedDebugProviders = enableDebugLogging ? 1 : 0;
             if (debugProviders != expectedDebugProviders) {
-                throw new IOException("Expected " + expectedDebugProviders
-                        + " ABRP debug provider(s), found " + debugProviders);
+                throw new IOException("Expected " + expectedDebugProviders + " ABRP debug provider(s), found " + debugProviders);
             }
             AbrpPatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
             if (directBydBattery) {
-                AbrpDexUtil.verifyMainApplicationSubclassable(IoUtil.readAll(zip.getInputStream(classes3)));
+                AbrpDexUtil.verifyMainApplicationSubclassable(IoUtil.readAll(zip.getInputStream(classes1)));
             }
-            AbrpDexUtil.verifyAndroidLocationManagerForced(IoUtil.readAll(zip.getInputStream(classes5)));
-            if (nativeBydTts) AbrpDexUtil.verifyTextToSpeechRedirect(IoUtil.readAll(zip.getInputStream(classes7)));
-            else AbrpDexUtil.verifyTextToSpeechStock(IoUtil.readAll(zip.getInputStream(classes7)));
+            AbrpDexUtil.verifyAndroidLocationManagerForced(IoUtil.readAll(zip.getInputStream(classes2)));
+            if (nativeBydTts) {
+                AbrpDexUtil.verifyTextToSpeechRedirect(IoUtil.readAll(zip.getInputStream(classes2)));
+            } else {
+                AbrpDexUtil.verifyTextToSpeechStock(IoUtil.readAll(zip.getInputStream(classes2)));
+            }
             if (hookNeeded) {
                 byte[] directDex = IoUtil.readAll(zip.getInputStream(directHook));
                 if (directDex.length < 256 || directDex[0] != 'd' || directDex[1] != 'e' || directDex[2] != 'x') {
-                    throw new IOException("Patched ABRP runtime classes8.dex is invalid");
+                    throw new IOException("Patched ABRP runtime " + directHookDexName + " is invalid");
                 }
             }
             if (enableDebugLogging) {

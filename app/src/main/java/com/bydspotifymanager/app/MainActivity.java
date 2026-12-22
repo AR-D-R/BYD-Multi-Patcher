@@ -377,11 +377,11 @@ public class MainActivity extends AppCompatActivity {
             sourceApk = sourceFileForProfile("abrp");
             clearIconPreviews();
             refreshPackages();
-            if (resetProgress) showProgress(0, "READY", "Choose the original ABRP 7.1.7 file, then install the patched version.");
+            if (resetProgress) showProgress(0, "READY", "Choose the original ABRP 8.0.4 file, then install the patched version.");
             if (sourceApk.isFile()) validateStoredSource();
             else {
                 setCurrentSourceValid(false);
-                txtSourceStatus.setText("Choose the ABRP 7.1.7 file to start.");
+                txtSourceStatus.setText("Choose the ABRP 8.0.4 file to start.");
             }
             updatePatchButton();
             return;
@@ -815,7 +815,7 @@ public class MainActivity extends AppCompatActivity {
         File dir = new File(getFilesDir(), "source");
         if ("waze24".equals(profile) || "waze".equals(profile)) return new File(dir, "waze_source.apkm");
         if ("waze59".equals(profile)) return new File(dir, "waze_5.9.5.4.apkm");
-        if ("abrp".equals(profile)) return new File(dir, "abrp_7.1.7.apkm");
+        if ("abrp".equals(profile)) return new File(dir, "abrp_8.0.4.apkm");
         return new File(dir, "89".equals(profile) ? "spotify_8.9.76.538.apkm" : "spotify_9.1.82.2161.apkm");
     }
 
@@ -934,7 +934,7 @@ public class MainActivity extends AppCompatActivity {
         final File target = sourceFileForProfile(profile);
         final boolean waze = isWazeProfileCode(profile);
         final boolean abrp = "abrp".equals(profile);
-        final String product = abrp ? "ABRP 7.1.7 file"
+        final String product = abrp ? "ABRP 8.0.4 file"
                 : (waze ? "Waze APKM" : ("89".equals(profile) ? "Spotify 8.9 APKM" : "Spotify 9.1 APKM"));
         setBusy(true, "Copying selected " + product + "…");
         showIndeterminate("VERIFYING SOURCE", "Copying and checking " + product + "…");
@@ -985,7 +985,7 @@ public class MainActivity extends AppCompatActivity {
                 if (abrp) {
                     AbrpSourceValidator.Validation validation = AbrpSourceValidator.validateSource(tmp);
                     if (!validation.ok) { tmp.delete(); throw new IllegalArgumentException(validation.detail); }
-                    detail = "✓ Correct ABRP 7.1.7 file selected";
+                    detail = "✓ Correct ABRP 8.0.4 file selected";
                 } else if (waze) {
                     WazePatchEngine.Validation validation = WazePatchEngine.validateSource(tmp);
                     if (!validation.ok) { tmp.delete(); throw new IllegalArgumentException(validation.detail); }
@@ -1051,7 +1051,7 @@ public class MainActivity extends AppCompatActivity {
         if (!target.isFile()) {
             if (isWazeProfileCode(profile)) setWazeValidation(profile, null);
             setSourceValid(profile, false);
-            txtSourceStatus.setText(engineAbrp ? "Choose the ABRP 7.1.7 file to start."
+            txtSourceStatus.setText(engineAbrp ? "Choose the ABRP 8.0.4 file to start."
                     : (isWazeProfile() ? "No Waze " + currentTargetVersion() + " APKM selected."
                     : (engine89 ? "No Spotify 8.9 APKM selected" : "No Spotify 9.1 APKM selected")));
             return;
@@ -1063,7 +1063,7 @@ public class MainActivity extends AppCompatActivity {
                 if ("abrp".equals(profile)) {
                     AbrpSourceValidator.Validation v = AbrpSourceValidator.validateSource(target);
                     valid = v.ok;
-                    detail = v.ok ? "✓ Correct ABRP 7.1.7 file selected" : "✕ " + v.detail;
+                    detail = v.ok ? "✓ Correct ABRP 8.0.4 file selected" : "✕ " + v.detail;
                 } else if (isWazeProfileCode(profile)) {
                     WazePatchEngine.Validation v = WazePatchEngine.validateSource(target);
                     valid = v.ok && isSupportedWazeVersion(v, profile);
@@ -1125,7 +1125,7 @@ public class MainActivity extends AppCompatActivity {
     private void patchAndInstall() {
         if (!currentSourceValid()) {
             String needed = engineAbrp
-                    ? "Choose the original ABRP 7.1.7 file first."
+                    ? "Choose the original ABRP 8.0.4 file first."
                     : isWazeProfile()
                     ? "Select a valid Waze " + currentTargetVersion() + " APKM for this profile first."
                     : "Select and verify the supported Spotify " + (engine89 ? "8.9" : "9.1") + " APKM first.";
@@ -1176,7 +1176,7 @@ public class MainActivity extends AppCompatActivity {
     private void patchAndSaveApkm() {
         if (!currentSourceValid()) {
             String needed = engineAbrp
-                    ? "Choose the original ABRP 7.1.7 APKM first."
+                    ? "Choose the original ABRP 8.0.4 APKM first."
                     : isWazeProfile()
                     ? "Select a valid Waze " + currentTargetVersion() + " APKM first."
                     : "Select and verify the supported Spotify " + (engine89 ? "8.9" : "9.1") + " APKM first.";
@@ -1528,13 +1528,13 @@ public class MainActivity extends AppCompatActivity {
         if (engineAbrp) {
             PackageInfo installed = installedPackageInfo(BuildConfigData.ABRP_PACKAGE);
             if (!currentSourceValid()) {
-                btnPatchInstall.setText("SELECT ABRP 7.1.7 APKM");
+                btnPatchInstall.setText("SELECT ABRP 8.0.4 APKM");
             } else if (installed == null) {
-                btnPatchInstall.setText("INSTALL ABRP 7.1.7");
+                btnPatchInstall.setText("INSTALL ABRP 8.0.4");
             } else if (installed.getLongVersionCode() == BuildConfigData.ABRP_SUPPORTED_VERSION_CODE) {
-                btnPatchInstall.setText("REINSTALL ABRP 7.1.7");
+                btnPatchInstall.setText("REINSTALL ABRP 8.0.4");
             } else if (installed.getLongVersionCode() < BuildConfigData.ABRP_SUPPORTED_VERSION_CODE) {
-                btnPatchInstall.setText("UPDATE TO ABRP 7.1.7");
+                btnPatchInstall.setText("UPDATE TO ABRP 8.0.4");
             } else {
                 btnPatchInstall.setText("DOWNGRADE ABRP · UNINSTALL FIRST");
             }
@@ -1622,7 +1622,7 @@ public class MainActivity extends AppCompatActivity {
                         + (newer ? "Android blocks an in-place downgrade. " : "")
                         + (officialSignature ? "The BYD-patched build uses the Patcher's local signing certificate, so Android cannot install it over the official ABRP signature. " : "")
                         + "Uninstalling ABRP removes its local app data. "
-                        + "After uninstalling, return here and press Install ABRP 7.1.7 again.")
+                        + "After uninstalling, return here and press Install ABRP 8.0.4 again.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Uninstall ABRP", (d, which) -> {
                     try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + BuildConfigData.ABRP_PACKAGE))); }

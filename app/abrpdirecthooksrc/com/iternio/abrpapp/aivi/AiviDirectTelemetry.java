@@ -31,7 +31,7 @@ import okio.Okio;
 /**
  * Local ABRP telemetry bridge.
  *
- * ABRP 7.1.7 already opens an SSE subscription to /2/tlm?vehicleIds=... and then feeds
+ * ABRP 8.0.4 already opens an SSE subscription to /2/tlm?vehicleIds=... and then feeds
  * those points through its normal processMessageQueue -> updateVehicleTelemetry path.
  * We replace only that stream with locally generated SOC points, so no telemetry token,
  * companion APK or upload to Iternio is needed for battery percentage.
@@ -166,7 +166,7 @@ public final class AiviDirectTelemetry {
     private static boolean isTelemetryStream(Request request, String url) {
         if (!"GET".equalsIgnoreCase(request.method())) return false;
         if (!url.contains("vehicleIds=")) return false;
-        // Version-locked ABRP 7.1.7 uses the v2 Iternio telemetry stream. Match both the
+        // Version-locked ABRP 8.0.4 uses the v2 Iternio telemetry stream. Match both the
         // canonical public URL and a path-only equivalent in case the app changes host aliases.
         return url.contains("/2/tlm?") || url.contains("/2/tlm&");
     }
