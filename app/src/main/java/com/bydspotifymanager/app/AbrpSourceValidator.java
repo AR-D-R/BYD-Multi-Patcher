@@ -18,10 +18,11 @@ import java.util.zip.ZipFile;
 
 /** Validates the exact ABRP bundle currently supported by the ABRP profile. */
 final class AbrpSourceValidator {
-    private static final int EXPECTED_APK_COUNT = 27;
+    private static final int EXPECTED_APK_COUNT = 28;
     private static final Set<String> REQUIRED_SPLITS = new LinkedHashSet<>(Arrays.asList(
             "base.apk",
             "split_config.arm64_v8a.apk",
+            "split_config.armeabi_v7a.apk",
             "split_config.xxhdpi.apk",
             "split_config.xxxhdpi.apk",
             "split_config.en.apk",
@@ -44,7 +45,13 @@ final class AbrpSourceValidator {
             "split_config.ar.apk",
             "split_config.fa.apk",
             "split_config.he.apk",
-            "split_config.ms.apk"
+            "split_config.ms.apk",
+            "split_config.fi.apk",
+            "split_config.uk.apk",
+            "split_config.et.apk",
+            "split_config.hu.apk",
+            "split_config.in.apk",
+            "split_config.sv.apk"
     ));
 
     static final class Validation {
@@ -125,7 +132,7 @@ final class AbrpSourceValidator {
                 }
             }
             return new Validation(true, "Verified original ABRP " + BuildConfigData.ABRP_SUPPORTED_VERSION
-                    + " APKM · Android 10+ arm64-v8a 480-640dpi · " + apkCount + " APK splits", apkCount);
+                    + " APKM · Android 10+ arm64-v8a+armeabi-v7a xxhdpi+xxxhdpi · " + apkCount + " APK splits", apkCount);
         } catch (Exception e) {
             return new Validation(false, e.getClass().getSimpleName() + ": " + e.getMessage(), 0);
         } finally {
