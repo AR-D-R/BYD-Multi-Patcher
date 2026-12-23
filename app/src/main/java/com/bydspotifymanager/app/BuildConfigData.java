@@ -42,12 +42,6 @@ final class BuildConfigData {
     static final String ABRP805_BASE_SHA256 = "f2422a2ab127793963cde9a3d2596970f230edce7c0c237f742963ba32a4bc8f";
     static final String ABRP805_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-5-release/a-better-routeplanner-abrp-8-0-5-android-apk-download/";
 
-    // A Better Routeplanner 8.0.4 APKMirror Android 10+ bundle (arm64-v8a, 480-640dpi, 24 languages).
-    static final String ABRP804_SUPPORTED_VERSION = "8.0.4";
-    static final long ABRP804_SUPPORTED_VERSION_CODE = 6166L;
-    static final String ABRP804_BASE_SHA256 = "92df8cf6915b5086bcb97ca4ca8b3b622da67121179ab1a2f575cca2716c0b26";
-    static final String ABRP804_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-4-release/a-better-routeplanner-abrp-8-0-4-2-android-apk-download/";
-
     // A Better Routeplanner 7.1.7 APKMirror universal 120-640dpi bundle (36 splits).
     static final String ABRP717_SUPPORTED_VERSION = "7.1.7";
     static final long ABRP717_SUPPORTED_VERSION_CODE = 5980L;

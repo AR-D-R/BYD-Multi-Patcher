@@ -29,9 +29,8 @@ Thanks to **lexwah** for contributing.
 - **Spotify 8.9.76.538**
 - **Waze 5.24.0.1**
 - **ABRP 8.0.5** (current)
-- **ABRP 8.0.4** (previous)
 - **ABRP 7.1.7** (legacy)
-  - All three ABRP versions are selectable inside the ABRP profile.
+  - Both ABRP versions are selectable inside the ABRP profile.
 
 ![app](docs/images/app.png)
 
@@ -88,7 +87,7 @@ Main changes include:
 
 ## ABRP
 
-The ABRP profile supports **ABRP 8.0.5**, **ABRP 8.0.4** and **ABRP 7.1.7**. Select the version inside the ABRP version card before choosing the APKM file; each version keeps its own source file and validation. ABRP gets direct integration with the BYD head unit.
+The ABRP profile supports **ABRP 8.0.5** and **ABRP 7.1.7**. Select the version inside the ABRP version card before choosing the APKM file; each version keeps its own source file and validation. ABRP gets direct integration with the BYD head unit.
 
 Main changes include:
 
@@ -145,9 +144,6 @@ Main changes include:
 
    - **ABRP 8.0.5** (Android 10+ · arm64-v8a · 480-640dpi)
      https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-5-release/a-better-routeplanner-abrp-8-0-5-android-apk-download/
-
-   - **ABRP 8.0.4** (Android 10+ · arm64-v8a · 480-640dpi)
-     https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-4-release/a-better-routeplanner-abrp-8-0-4-2-android-apk-download/
 
    - **ABRP 7.1.7** (legacy)
      https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-7-release/a-better-routeplanner-abrp-7-1-7-android-apk-download/
