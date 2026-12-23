@@ -66,7 +66,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView txtWazeProfileTitle, txtWazeSettingsTitle, txtWazeWideDetails, txtWazeAudioDetails, txtWazeEvDetails, txtWazeMicDetails, txtWazeDebugDetails;
     private ProgressBar progressBar;
 
-    private RadioButton radioEngine91, radioEngine89, radioEngineWaze, radioEngineWaze59, radioEngineAbrp, radioAbrp804, radioAbrp717;
+    private RadioButton radioEngine91, radioEngine89, radioEngineWaze, radioEngineWaze59, radioEngineAbrp, radioAbrp805, radioAbrp804, radioAbrp717;
     private RadioButton radioPrimary, radioSecondary;
     private RadioButton radioPlayerLhs, radioPlayerRhs;
     private RadioButton radio89FontStock, radio89FontModerate, radio89FontLarge;
@@ -91,11 +91,14 @@ public class MainActivity extends AppCompatActivity {
     private boolean engineWaze;      // Waze 5.24
     private boolean engineWaze59;
     private boolean engineAbrp;
+    private boolean engineAbrp805;
+    private boolean engineAbrp804;
     private boolean engineAbrp717;
     private boolean sourceValid91;
     private boolean sourceValid89;
     private boolean sourceValidWaze;
     private boolean sourceValidWaze59;
+    private boolean sourceValidAbrp805;
     private boolean sourceValidAbrp804;
     private boolean sourceValidAbrp717;
     private volatile WazePatchEngine.Validation waze24SourceValidation, waze59SourceValidation;
@@ -166,20 +169,21 @@ public class MainActivity extends AppCompatActivity {
         engine89 = "89".equals(selectedProfile);
         engineWaze = "waze24".equals(selectedProfile);
         engineWaze59 = "waze59".equals(selectedProfile);
-        engineAbrp = "abrp804".equals(selectedProfile) || "abrp717".equals(selectedProfile);
+        engineAbrp805 = "abrp805".equals(selectedProfile);
+        engineAbrp804 = "abrp804".equals(selectedProfile);
         engineAbrp717 = "abrp717".equals(selectedProfile);
+        engineAbrp = engineAbrp805 || engineAbrp804 || engineAbrp717;
         if (engineAbrp) {
             prefs.edit().putString("selected_engine", currentProfileCode())
-                    .putString("abrp_version", engineAbrp717 ? "717" : "804").apply();
+                    .putString("abrp_version", currentAbrpVersionCode()).apply();
         }
         radioEngine89.setChecked(engine89);
         radioEngineWaze.setChecked(engineWaze);
         radioEngineWaze59.setChecked(engineWaze59);
         radioEngineAbrp.setChecked(engineAbrp);
-        if (engineAbrp) {
-            radioAbrp804.setChecked(!engineAbrp717);
-            radioAbrp717.setChecked(engineAbrp717);
-        }
+        if (engineAbrp805) radioAbrp805.setChecked(true);
+        else if (engineAbrp804) radioAbrp804.setChecked(true);
+        else if (engineAbrp717) radioAbrp717.setChecked(true);
         radioEngine91.setChecked(!engine89 && !isWazeProfile() && !engineAbrp);
         radioPrimary.setChecked(true);
         radioSecondary.setChecked(false);
@@ -222,6 +226,7 @@ public class MainActivity extends AppCompatActivity {
         radioEngineWaze = findViewById(R.id.radioEngineWaze);
         radioEngineWaze59 = findViewById(R.id.radioEngineWaze59);
         radioEngineAbrp = findViewById(R.id.radioEngineAbrp);
+        radioAbrp805 = findViewById(R.id.radioAbrp805);
         radioAbrp804 = findViewById(R.id.radioAbrp804);
         radioAbrp717 = findViewById(R.id.radioAbrp717);
         radioPrimary = findViewById(R.id.radioPrimary);
@@ -308,6 +313,7 @@ public class MainActivity extends AppCompatActivity {
         radioEngineWaze.setOnClickListener(v -> switchProfile("waze24"));
         radioEngineWaze59.setOnClickListener(v -> switchProfile("waze59"));
         radioEngineAbrp.setOnClickListener(v -> switchProfile(preferredAbrpProfile()));
+        radioAbrp805.setOnClickListener(v -> switchProfile("abrp805"));
         radioAbrp804.setOnClickListener(v -> switchProfile("abrp804"));
         radioAbrp717.setOnClickListener(v -> switchProfile("abrp717"));
         radioPrimary.setOnClickListener(v -> selectSlot(true));
@@ -350,38 +356,49 @@ public class MainActivity extends AppCompatActivity {
         boolean new89 = "89".equals(profile);
         boolean newWaze24 = "waze24".equals(profile);
         boolean newWaze59 = "waze59".equals(profile);
+        boolean newAbrp805 = "abrp805".equals(profile);
         boolean newAbrp804 = "abrp804".equals(profile) || "abrp".equals(profile);
         boolean newAbrp717 = "abrp717".equals(profile);
-        boolean newAbrp = newAbrp804 || newAbrp717;
+        boolean newAbrp = newAbrp805 || newAbrp804 || newAbrp717;
         if (new89 == engine89 && newWaze24 == engineWaze && newWaze59 == engineWaze59
-                && newAbrp == engineAbrp && newAbrp717 == engineAbrp717) return;
+                && newAbrp == engineAbrp && newAbrp805 == engineAbrp805
+                && newAbrp804 == engineAbrp804 && newAbrp717 == engineAbrp717) return;
         if (!isWazeProfile() && !engineAbrp) saveCurrentSlotUi();
         engine89 = new89;
         engineWaze = newWaze24;
         engineWaze59 = newWaze59;
         engineAbrp = newAbrp;
+        engineAbrp805 = newAbrp805;
+        engineAbrp804 = newAbrp804;
         engineAbrp717 = newAbrp717;
         SharedPreferences.Editor editor = prefs.edit()
                 .putString("selected_engine", currentProfileCode());
         if (engineAbrp) {
-            editor.putString("abrp_version", engineAbrp717 ? "717" : "804");
+            editor.putString("abrp_version", currentAbrpVersionCode());
         }
         editor.apply();
         radioEngine89.setChecked(engine89);
         radioEngineWaze.setChecked(engineWaze);
         radioEngineWaze59.setChecked(engineWaze59);
         radioEngineAbrp.setChecked(engineAbrp);
-        if (engineAbrp) {
-            radioAbrp804.setChecked(!engineAbrp717);
-            radioAbrp717.setChecked(engineAbrp717);
-        }
+        if (engineAbrp805) radioAbrp805.setChecked(true);
+        else if (engineAbrp804) radioAbrp804.setChecked(true);
+        else if (engineAbrp717) radioAbrp717.setChecked(true);
         radioEngine91.setChecked(!engine89 && !isWazeProfile() && !engineAbrp);
         applyEngineUi(true);
     }
 
+    private String currentAbrpVersionCode() {
+        if (engineAbrp717) return "717";
+        if (engineAbrp804) return "804";
+        return "805";
+    }
+
     private String preferredAbrpProfile() {
-        String version = prefs == null ? "804" : prefs.getString("abrp_version", "804");
-        return "717".equals(version) ? "abrp717" : "abrp804";
+        String version = prefs == null ? "805" : prefs.getString("abrp_version", "805");
+        if ("717".equals(version)) return "abrp717";
+        if ("804".equals(version)) return "abrp804";
+        return "abrp805";
     }
 
     private boolean isWazeProfile() { return engineWaze || engineWaze59; }
@@ -410,13 +427,15 @@ public class MainActivity extends AppCompatActivity {
             txtSelectedSlotTitle.setText("ABRP " + version);
             txtSourceVersion.setText(engineAbrp717
                     ? "Original ABRP 7.1.7 file (.apkm) · universal 120-640dpi"
-                    : "Original ABRP 8.0.4 file (.apkm) · Android 10+ arm64 480-640dpi");
+                    : "Original ABRP " + version + " file (.apkm) · Android 10+ arm64 480-640dpi");
             btnBrowse.setText("CHOOSE FILE");
             if (txtAbrpProfileTitle != null) {
-                txtAbrpProfileTitle.setText("ABRP " + version + (engineAbrp717 ? " · LEGACY" : " · CURRENT"));
+                String label = engineAbrp717 ? " · LEGACY" : (engineAbrp804 ? " · PREVIOUS" : " · CURRENT");
+                txtAbrpProfileTitle.setText("ABRP " + version + label);
             }
-            radioAbrp804.setChecked(!engineAbrp717);
-            radioAbrp717.setChecked(engineAbrp717);
+            if (engineAbrp805) radioAbrp805.setChecked(true);
+            else if (engineAbrp804) radioAbrp804.setChecked(true);
+            else radioAbrp717.setChecked(true);
             sourceApk = sourceFileForProfile(currentProfileCode());
             clearIconPreviews();
             refreshPackages();
@@ -518,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
 
         RadioButton[] radios = {
                 radioEngine91, radioEngine89, radioEngineWaze, radioEngineWaze59, radioEngineAbrp,
-                radioAbrp804, radioAbrp717,
+                radioAbrp805, radioAbrp804, radioAbrp717,
                 radioPrimary, radioSecondary,
                 radioPlayerLhs, radioPlayerRhs,
                 radio89FontStock, radio89FontModerate, radio89FontLarge,
@@ -859,13 +878,18 @@ public class MainActivity extends AppCompatActivity {
         File dir = new File(getFilesDir(), "source");
         if ("waze24".equals(profile) || "waze".equals(profile)) return new File(dir, "waze_source.apkm");
         if ("waze59".equals(profile)) return new File(dir, "waze_5.9.5.4.apkm");
-        if ("abrp717".equals(profile)) return new File(dir, "abrp_7.1.7.apkm");
+        if ("abrp805".equals(profile)) return new File(dir, "abrp_8.0.5.apkm");
         if ("abrp804".equals(profile) || "abrp".equals(profile)) return new File(dir, "abrp_8.0.4.apkm");
+        if ("abrp717".equals(profile)) return new File(dir, "abrp_7.1.7.apkm");
         return new File(dir, "89".equals(profile) ? "spotify_8.9.76.538.apkm" : "spotify_9.1.82.2161.apkm");
     }
 
     private String currentProfileCode() {
-        if (engineAbrp) return engineAbrp717 ? "abrp717" : "abrp804";
+        if (engineAbrp) {
+            if (engineAbrp717) return "abrp717";
+            if (engineAbrp804) return "abrp804";
+            return "abrp805";
+        }
         if (engineWaze59) return "waze59";
         if (engineWaze) return "waze24";
         return engine89 ? "89" : "91";
@@ -884,31 +908,44 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String currentTargetVersion() {
-        if (engineAbrp) return engineAbrp717
-                ? BuildConfigData.ABRP717_SUPPORTED_VERSION : BuildConfigData.ABRP804_SUPPORTED_VERSION;
+        if (engineAbrp) {
+            if (engineAbrp717) return BuildConfigData.ABRP717_SUPPORTED_VERSION;
+            if (engineAbrp804) return BuildConfigData.ABRP804_SUPPORTED_VERSION;
+            return BuildConfigData.ABRP805_SUPPORTED_VERSION;
+        }
         if (engineWaze59) return BuildConfigData.WAZE59_SUPPORTED_VERSION;
         if (engineWaze) return BuildConfigData.WAZE_SUPPORTED_VERSION;
         return engine89 ? BuildConfigData.V89_SUPPORTED_VERSION : BuildConfigData.SUPPORTED_VERSION;
     }
 
     private long currentTargetVersionCode() {
-        if (engineAbrp) return engineAbrp717
-                ? BuildConfigData.ABRP717_SUPPORTED_VERSION_CODE : BuildConfigData.ABRP804_SUPPORTED_VERSION_CODE;
+        if (engineAbrp) {
+            if (engineAbrp717) return BuildConfigData.ABRP717_SUPPORTED_VERSION_CODE;
+            if (engineAbrp804) return BuildConfigData.ABRP804_SUPPORTED_VERSION_CODE;
+            return BuildConfigData.ABRP805_SUPPORTED_VERSION_CODE;
+        }
         if (engineWaze59) return BuildConfigData.WAZE59_SUPPORTED_VERSION_CODE;
         if (engineWaze) return BuildConfigData.WAZE_SUPPORTED_VERSION_CODE;
         return engine89 ? BuildConfigData.V89_SUPPORTED_VERSION_CODE : BuildConfigData.SUPPORTED_VERSION_CODE;
     }
 
     private String currentApkMirrorUrl() {
-        if (engineAbrp) return engineAbrp717
-                ? BuildConfigData.ABRP717_APKMIRROR_URL : BuildConfigData.ABRP804_APKMIRROR_URL;
+        if (engineAbrp) {
+            if (engineAbrp717) return BuildConfigData.ABRP717_APKMIRROR_URL;
+            if (engineAbrp804) return BuildConfigData.ABRP804_APKMIRROR_URL;
+            return BuildConfigData.ABRP805_APKMIRROR_URL;
+        }
         if (engineWaze59) return BuildConfigData.WAZE59_APKMIRROR_URL;
         if (engineWaze) return BuildConfigData.WAZE_APKMIRROR_URL;
         return engine89 ? BuildConfigData.V89_APKMIRROR_URL : BuildConfigData.APKMIRROR_URL;
     }
 
     private boolean currentSourceValid() {
-        if (engineAbrp) return engineAbrp717 ? sourceValidAbrp717 : sourceValidAbrp804;
+        if (engineAbrp) {
+            if (engineAbrp717) return sourceValidAbrp717;
+            if (engineAbrp804) return sourceValidAbrp804;
+            return sourceValidAbrp805;
+        }
         if (engineWaze59) return sourceValidWaze59;
         if (engineWaze) return sourceValidWaze;
         return engine89 ? sourceValid89 : sourceValid91;
@@ -917,7 +954,8 @@ public class MainActivity extends AppCompatActivity {
     private void setCurrentSourceValid(boolean valid) {
         if (engineAbrp) {
             if (engineAbrp717) sourceValidAbrp717 = valid;
-            else sourceValidAbrp804 = valid;
+            else if (engineAbrp804) sourceValidAbrp804 = valid;
+            else sourceValidAbrp805 = valid;
         } else if (engineWaze59) sourceValidWaze59 = valid;
         else if (engineWaze) sourceValidWaze = valid;
         else if (engine89) sourceValid89 = valid;
@@ -925,8 +963,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setSourceValid(String profile, boolean valid) {
-        if ("abrp717".equals(profile)) sourceValidAbrp717 = valid;
+        if ("abrp805".equals(profile)) sourceValidAbrp805 = valid;
         else if ("abrp804".equals(profile) || "abrp".equals(profile)) sourceValidAbrp804 = valid;
+        else if ("abrp717".equals(profile)) sourceValidAbrp717 = valid;
         else if ("waze59".equals(profile)) sourceValidWaze59 = valid;
         else if ("waze24".equals(profile) || "waze".equals(profile)) sourceValidWaze = valid;
         else if ("89".equals(profile)) sourceValid89 = valid;
@@ -934,7 +973,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isAbrpProfileCode(String profile) {
-        return "abrp".equals(profile) || "abrp804".equals(profile) || "abrp717".equals(profile);
+        return "abrp".equals(profile) || "abrp805".equals(profile)
+                || "abrp804".equals(profile) || "abrp717".equals(profile);
+    }
+
+    private String abrpVersionForProfile(String profile) {
+        if ("abrp717".equals(profile)) return BuildConfigData.ABRP717_SUPPORTED_VERSION;
+        if ("abrp804".equals(profile) || "abrp".equals(profile)) return BuildConfigData.ABRP804_SUPPORTED_VERSION;
+        return BuildConfigData.ABRP805_SUPPORTED_VERSION;
     }
 
     private boolean isWazeProfileCode(String profile) {
@@ -989,8 +1035,7 @@ public class MainActivity extends AppCompatActivity {
         final File target = sourceFileForProfile(profile);
         final boolean waze = isWazeProfileCode(profile);
         final boolean abrp = isAbrpProfileCode(profile);
-        final boolean abrp717 = "abrp717".equals(profile);
-        final String abrpVersion = abrp717 ? BuildConfigData.ABRP717_SUPPORTED_VERSION : BuildConfigData.ABRP804_SUPPORTED_VERSION;
+        final String abrpVersion = abrpVersionForProfile(profile);
         final String product = abrp ? "ABRP " + abrpVersion + " file"
                 : (waze ? "Waze APKM" : ("89".equals(profile) ? "Spotify 8.9 APKM" : "Spotify 9.1 APKM"));
         setBusy(true, "Copying selected " + product + "…");
@@ -1040,11 +1085,14 @@ public class MainActivity extends AppCompatActivity {
                 String detail;
                 WazePatchEngine.Validation selectedWazeValidation = null;
                 if (abrp) {
-                    if (abrp717) {
+                    if ("abrp717".equals(profile)) {
                         Abrp717SourceValidator.Validation validation = Abrp717SourceValidator.validateSource(tmp);
                         if (!validation.ok) { tmp.delete(); throw new IllegalArgumentException(validation.detail); }
-                    } else {
+                    } else if ("abrp804".equals(profile)) {
                         Abrp804SourceValidator.Validation validation = Abrp804SourceValidator.validateSource(tmp);
+                        if (!validation.ok) { tmp.delete(); throw new IllegalArgumentException(validation.detail); }
+                    } else {
+                        Abrp805SourceValidator.Validation validation = Abrp805SourceValidator.validateSource(tmp);
                         if (!validation.ok) { tmp.delete(); throw new IllegalArgumentException(validation.detail); }
                     }
                     detail = "✓ Correct ABRP " + abrpVersion + " file selected";
@@ -1110,8 +1158,7 @@ public class MainActivity extends AppCompatActivity {
     private void validateStoredSource() {
         final String profile = currentProfileCode();
         final File target = sourceFileForProfile(profile);
-        final boolean abrp717 = "abrp717".equals(profile);
-        final String abrpVersion = abrp717 ? BuildConfigData.ABRP717_SUPPORTED_VERSION : BuildConfigData.ABRP804_SUPPORTED_VERSION;
+        final String abrpVersion = abrpVersionForProfile(profile);
         if (!target.isFile()) {
             if (isWazeProfileCode(profile)) setWazeValidation(profile, null);
             setSourceValid(profile, false);
@@ -1130,6 +1177,10 @@ public class MainActivity extends AppCompatActivity {
                     detail = v.ok ? "✓ Correct ABRP " + abrpVersion + " file selected" : "✕ " + v.detail;
                 } else if ("abrp804".equals(profile) || "abrp".equals(profile)) {
                     Abrp804SourceValidator.Validation v = Abrp804SourceValidator.validateSource(target);
+                    valid = v.ok;
+                    detail = v.ok ? "✓ Correct ABRP " + abrpVersion + " file selected" : "✕ " + v.detail;
+                } else if ("abrp805".equals(profile)) {
+                    Abrp805SourceValidator.Validation v = Abrp805SourceValidator.validateSource(target);
                     valid = v.ok;
                     detail = v.ok ? "✓ Correct ABRP " + abrpVersion + " file selected" : "✕ " + v.detail;
                 } else if (isWazeProfileCode(profile)) {
@@ -1285,8 +1336,8 @@ public class MainActivity extends AppCompatActivity {
     private void patchAbrp(boolean saveOnly) {
         final String profile = currentProfileCode();
         final boolean abrp717 = "abrp717".equals(profile);
-        final String targetVersion = abrp717
-                ? BuildConfigData.ABRP717_SUPPORTED_VERSION : BuildConfigData.ABRP804_SUPPORTED_VERSION;
+        final boolean abrp804 = "abrp804".equals(profile);
+        final String targetVersion = abrpVersionForProfile(profile);
         final File source = sourceFileForProfile(profile);
         final boolean directBydBattery = switchAbrpDirectBattery != null && switchAbrpDirectBattery.isChecked();
         final boolean autoDayNightDefault = switchAbrpAutoDayNight != null && switchAbrpAutoDayNight.isChecked();
@@ -1301,16 +1352,22 @@ public class MainActivity extends AppCompatActivity {
         setBusy(true, abrpPatchSummary);
         showProgress(5, "PREPARING", "Checking which ABRP files this device needs…");
         worker.execute(() -> {
-            File work = new File(getCacheDir(), abrp717 ? "build_abrp_717" : "build_abrp_804");
+            File work = new File(getCacheDir(), abrp717 ? "build_abrp_717" : (abrp804 ? "build_abrp_804" : "build_abrp_805"));
             try {
                 deleteTree(work);
                 if (!work.mkdirs()) throw new IOException("Cannot create ABRP build directory");
                 File extractedDir = new File(work, "apks");
-                List<File> signedApks = abrp717
-                        ? Abrp717InstallEngine.prepareInstallBundle(this, source, extractedDir,
-                                directBydBattery, autoDayNightDefault, nativeBydTts, enableDebugLogging, this::postPatchDetail)
-                        : Abrp804InstallEngine.prepareInstallBundle(this, source, extractedDir,
-                                directBydBattery, autoDayNightDefault, nativeBydTts, enableDebugLogging, this::postPatchDetail);
+                List<File> signedApks;
+                if (abrp717) {
+                    signedApks = Abrp717InstallEngine.prepareInstallBundle(this, source, extractedDir,
+                            directBydBattery, autoDayNightDefault, nativeBydTts, enableDebugLogging, this::postPatchDetail);
+                } else if (abrp804) {
+                    signedApks = Abrp804InstallEngine.prepareInstallBundle(this, source, extractedDir,
+                            directBydBattery, autoDayNightDefault, nativeBydTts, enableDebugLogging, this::postPatchDetail);
+                } else {
+                    signedApks = Abrp805InstallEngine.prepareInstallBundle(this, source, extractedDir,
+                            directBydBattery, autoDayNightDefault, nativeBydTts, enableDebugLogging, this::postPatchDetail);
+                }
                 String readyDetail = "Display/location fixes are ready"
                         + (directBydBattery ? ", with direct BYD battery injection" : "")
                         + (autoDayNightDefault ? ", and fresh-install Automatic Day/Night appearance" : "")
@@ -1780,7 +1837,8 @@ public class MainActivity extends AppCompatActivity {
             s.append(diagnosticStatus("ABRP", BuildConfigData.ABRP_PACKAGE)).append("\n")
                     .append("Supported ABRP version: ").append(currentTargetVersion()).append(" (")
                     .append(currentTargetVersionCode()).append(")\n")
-                    .append("ABRP patch profile: ").append(engineAbrp717 ? "7.1.7 legacy" : "8.0.4 current").append("\n")
+                    .append("ABRP patch profile: ").append(engineAbrp717 ? "7.1.7 legacy"
+                            : (engineAbrp804 ? "8.0.4 previous" : "8.0.5 current")).append("\n")
                     .append("ABRP source type: ").append(engineAbrp717
                             ? "APKM universal 120-640dpi split bundle\n"
                             : "APKM Android 10+ arm64-v8a 480-640dpi split bundle\n")
@@ -1849,6 +1907,7 @@ public class MainActivity extends AppCompatActivity {
         radioEngineWaze.setEnabled(!busy);
         radioEngineWaze59.setEnabled(!busy);
         radioEngineAbrp.setEnabled(!busy);
+        if (radioAbrp805 != null) radioAbrp805.setEnabled(!busy);
         if (radioAbrp804 != null) radioAbrp804.setEnabled(!busy);
         if (radioAbrp717 != null) radioAbrp717.setEnabled(!busy);
         if (switchBydClusterBridge != null) switchBydClusterBridge.setEnabled(!busy);

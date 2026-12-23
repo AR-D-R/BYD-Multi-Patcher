@@ -36,6 +36,12 @@ final class BuildConfigData {
     // A Better Routeplanner package shared by both selectable patch profiles.
     static final String ABRP_PACKAGE = "com.iternio.abrpapp";
 
+    // A Better Routeplanner 8.0.5 APKMirror Android 10+ bundle (arm64-v8a, 480-640dpi, 24 languages).
+    static final String ABRP805_SUPPORTED_VERSION = "8.0.5";
+    static final long ABRP805_SUPPORTED_VERSION_CODE = 6179L;
+    static final String ABRP805_BASE_SHA256 = "f2422a2ab127793963cde9a3d2596970f230edce7c0c237f742963ba32a4bc8f";
+    static final String ABRP805_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-5-release/a-better-routeplanner-abrp-8-0-5-android-apk-download/";
+
     // A Better Routeplanner 8.0.4 APKMirror Android 10+ bundle (arm64-v8a, 480-640dpi, 24 languages).
     static final String ABRP804_SUPPORTED_VERSION = "8.0.4";
     static final long ABRP804_SUPPORTED_VERSION_CODE = 6166L;
