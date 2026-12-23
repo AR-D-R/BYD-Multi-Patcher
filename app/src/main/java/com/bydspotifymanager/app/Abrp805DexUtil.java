@@ -45,6 +45,15 @@ final class Abrp805DexUtil {
     // NitroBackgroundLocationController.startNativeLocationUpdates branch: NOP FUSED branch
     private static final int NITRO_BACKGROUND_PROVIDER_BRANCH = 0x0039afc4;
 
+    // NitroGeolocation AndroidAccuracyKt.providerOrder: prefer GPS for Balanced/Low accuracy.
+    // ABRP 8.0.5 no longer forwards enableHighAccuracy to NitroGeolocation, so Balanced mode
+    // normally returns ["network", "gps"] and BYD selects the stale network provider first.
+    // Redirect the Balanced branch (original if-eq v0,v1,+0x1d -> 0x34) and Low branch
+    // (original if-eq v0,v4,+0x0f -> 0x2b) to the existing HIGH list at 0x48.
+    // PASSIVE still falls through to its ["passive"] list.
+    private static final int NITRO_PROVIDER_ORDER_BALANCED_BRANCH = 0x0037120e;
+    private static final int NITRO_PROVIDER_ORDER_LOW_BRANCH = 0x00371218;
+
     private Abrp805DexUtil() {}
 
     static byte[] makeMainApplicationSubclassable(byte[] input) throws Exception {
@@ -127,6 +136,14 @@ final class Abrp805DexUtil {
         putWord(out, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x0000);
         putWord(out, NITRO_BACKGROUND_PROVIDER_BRANCH + 2, 0x0000);
 
+        // Nitro provider order: Balanced and Low accuracy must prefer GPS over network
+        requireWords(out, NITRO_PROVIDER_ORDER_BALANCED_BRANCH, 0x1032, 0x001d);
+        putWord(out, NITRO_PROVIDER_ORDER_BALANCED_BRANCH, 0x1032);
+        putWord(out, NITRO_PROVIDER_ORDER_BALANCED_BRANCH + 2, 0x0031);
+        requireWords(out, NITRO_PROVIDER_ORDER_LOW_BRANCH, 0x4032, 0x000f);
+        putWord(out, NITRO_PROVIDER_ORDER_LOW_BRANCH, 0x4032);
+        putWord(out, NITRO_PROVIDER_ORDER_LOW_BRANCH + 2, 0x002c);
+
         out = DexUtil.repair(out);
         verifyAndroidLocationManagerForced(out);
         return out;
@@ -165,6 +182,8 @@ final class Abrp805DexUtil {
                 0x0062, NITRO_PLATFORM_ROUTE_FIELD, 0x0011, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000);
         requireWords(dex, NITRO_GMS_AVAILABLE_INSNS, 0x0012, 0x000f, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000);
         requireWords(dex, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x0000, 0x0000);
+        requireWords(dex, NITRO_PROVIDER_ORDER_BALANCED_BRANCH, 0x1032, 0x0031);
+        requireWords(dex, NITRO_PROVIDER_ORDER_LOW_BRANCH, 0x4032, 0x002c);
     }
 
     static void verifyMainApplicationSubclassable(byte[] dex) {
