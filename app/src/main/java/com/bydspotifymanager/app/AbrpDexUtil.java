@@ -14,45 +14,43 @@ final class AbrpDexUtil {
      *   classes2.dex  (8,824,140 bytes)  - Mapbox, Nitro, React Native modules
      *   classes3.dex  (4,092,628 bytes)  - remaining modules
      *
-     * MainApplication is in classes.dex (was classes3.dex in 7.1.7)
+     * MainApplication is in classes2.dex (was classes3.dex in 7.1.7)
      * Location patches (Mapbox/Nitro) are in classes2.dex (was classes5.dex)
      * TTS redirect is in classes2.dex (was classes7.dex)
+     * classes.dex and classes3.dex need no edits in 8.0.4
      *
      * New DEX injection slots: classes4.dex, classes5.dex (were classes8.dex, classes9.dex)
      */
 
-    // MainApplication in classes.dex
-    private static final int ABRP_CLASSES1_LENGTH = 10_020_088;
-
-    // Location patches in classes2.dex
+    // All DEX patches (MainApplication, location, TTS) live in classes2.dex in 8.0.4
     private static final int ABRP_CLASSES2_LENGTH = 8_824_140;
 
     // TTS redirect in classes2.dex (same DEX as location patches in 8.0.4)
     private static final String STOCK_TTS_DESCRIPTOR = "Landroid/speech/tts/TextToSpeech;";
     private static final String BYD_TTS_CERENCE_DESCRIPTOR = "Landroid/speech/tts/TextToSpeeci;";
 
-    // Offsets in classes2.dex (to be determined by analysis)
-    // Mapbox Common LocationServiceImpl.getDeviceLocationProvider
-    private static final int MAPBOX_PROVIDER_INSNS = 0x001aa1b0; // TODO: verify for 8.0.4
-    private static final int MAPBOX_ANDROID_PROVIDER_FIELD = 0x05a2;
-    private static final int GPS_STRING_INDEX = 0xbcff;
+    // Exact offsets in classes2.dex for ABRP 8.0.4 (verified against base.apk SHA-256)
+    // Mapbox Common LocationServiceImpl.getDeviceLocationProvider: force Android branch
+    // Stock at 0x31bdb6: if-eqz v0, +0x2c (words 0x0038 0x000f)
+    // Patch: goto +0x3e (words 0x3e28 0x0000) -> AndroidDeviceLocationProvider path
+    private static final int MAPBOX_PROVIDER_INSNS = 0x0031bdb6;
 
-    // NitroGeolocation AndroidProviderRouteKt.selectAndroidProviderRoute
-    private static final int NITRO_ROUTE_INSNS = 0x002ccd60; // TODO: verify
-    private static final int NITRO_PLATFORM_ROUTE_FIELD = 0x78d0;
+    // NitroGeolocation AndroidProviderRouteKt.selectAndroidProviderRoute: always PLATFORM
+    private static final int NITRO_ROUTE_INSNS = 0x003795f4;
+    private static final int NITRO_PLATFORM_ROUTE_FIELD = 0x28ed;
 
-    // NitroGeolocation.isGooglePlayServicesAvailable
-    private static final int NITRO_GMS_AVAILABLE_INSNS = 0x002dd3a8; // TODO: verify
+    // NitroGeolocation.isGooglePlayServicesAvailable: hard false
+    private static final int NITRO_GMS_AVAILABLE_INSNS = 0x0038bd8c;
 
-    // NitroBackgroundLocationController.startNativeLocationUpdates branch
-    private static final int NITRO_BACKGROUND_PROVIDER_BRANCH = 0x002ea4d8; // TODO: verify
+    // NitroBackgroundLocationController.startNativeLocationUpdates branch: NOP FUSED branch
+    private static final int NITRO_BACKGROUND_PROVIDER_BRANCH = 0x0039afc4;
 
     private AbrpDexUtil() {}
 
     static byte[] makeMainApplicationSubclassable(byte[] input) throws Exception {
-        if (input == null || input.length != ABRP_CLASSES1_LENGTH
+        if (input == null || input.length != ABRP_CLASSES2_LENGTH
                 || input[0] != 'd' || input[1] != 'e' || input[2] != 'x' || input[3] != '\n') {
-            throw new IllegalArgumentException("ABRP classes.dex is not the expected 8.0.4 DEX file");
+            throw new IllegalArgumentException("ABRP classes2.dex is not the expected 8.0.4 DEX file");
         }
         byte[] out = input.clone();
         int stringIdsSize = i32(out, 56);
@@ -70,7 +68,7 @@ final class AbrpDexUtil {
             int dataOff = i32(out, stringIdsOff + i * 4);
             if (MAIN_APPLICATION.equals(readDexString(out, dataOff))) { stringIndex = i; break; }
         }
-        if (stringIndex < 0) throw new IllegalArgumentException("ABRP MainApplication descriptor not found in classes.dex");
+        if (stringIndex < 0) throw new IllegalArgumentException("ABRP MainApplication descriptor not found in classes2.dex");
 
         int typeIndex = -1;
         for (int i = 0; i < typeIdsSize; i++) {
@@ -102,21 +100,15 @@ final class AbrpDexUtil {
         }
         byte[] out = input.clone();
 
-        // Mapbox: force DeviceLocationProviderType.ANDROID and provider "gps"
-        requireWords(out, MAPBOX_PROVIDER_INSNS,
-                0x001a, 0x62fe,
-                0x0162, 0x05ca, 0x106e, 0x1af8, 0x0001, 0x010a, 0x0928);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 4, 0x0562);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 6, MAPBOX_ANDROID_PROVIDER_FIELD);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 8, 0x071a);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 10, GPS_STRING_INDEX);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 12, 0x0112);
-        putWord(out, MAPBOX_PROVIDER_INSNS + 14, 0x0000);
+        // Mapbox: force the Android device location provider branch
+        requireWords(out, MAPBOX_PROVIDER_INSNS, 0x0038, 0x000f);
+        putWord(out, MAPBOX_PROVIDER_INSNS, 0x3e28);
+        putWord(out, MAPBOX_PROVIDER_INSNS + 2, 0x0000);
 
         // Nitro route selection: always return PLATFORM
         requireWords(out, NITRO_ROUTE_INSNS,
-                0x0062, 0x7a4e, 0x0133, 0x0005, 0x0162, 0x78d0, 0x0111,
-                0x0238, 0x0005, 0x0162, 0x78cf, 0x0111, 0x0162, 0x78d0, 0x0111);
+                0x0062, 0x2ab0, 0x0133, 0x0005, 0x0162, 0x28ed, 0x0111,
+                0x0238, 0x0005, 0x0162, 0x28ec, 0x0111, 0x0162, 0x28ed, 0x0111);
         putWord(out, NITRO_ROUTE_INSNS, 0x0062);
         putWord(out, NITRO_ROUTE_INSNS + 2, NITRO_PLATFORM_ROUTE_FIELD);
         putWord(out, NITRO_ROUTE_INSNS + 4, 0x0011);
@@ -124,15 +116,14 @@ final class AbrpDexUtil {
 
         // Nitro GMS available: hard false
         requireWords(out, NITRO_GMS_AVAILABLE_INSNS,
-                0x0071, 0x0bf2, 0x0000, 0x000c, 0x2154, 0x7b2e, 0x011f, 0x004d,
-                0x206e, 0x0bf3, 0x0010, 0x000a, 0x0039, 0x0004, 0x1012, 0x000f,
-                0x0012, 0x000f);
+                0x0071, 0x1689, 0x0000, 0x000c, 0x1154, 0x2b5d, 0x206e, 0x168a,
+                0x0010, 0x010a, 0x0139, 0x0004, 0x1112, 0x010f, 0x0112, 0x010f);
         putWord(out, NITRO_GMS_AVAILABLE_INSNS, 0x0012);
         putWord(out, NITRO_GMS_AVAILABLE_INSNS + 2, 0x000f);
-        fillWords(out, NITRO_GMS_AVAILABLE_INSNS + 4, 16, 0x0000);
+        fillWords(out, NITRO_GMS_AVAILABLE_INSNS + 4, 14, 0x0000);
 
         // Nitro background provider branch: NOP the if-ne
-        requireWords(out, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x2133, 0x000d);
+        requireWords(out, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x3033, 0x000e);
         putWord(out, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x0000);
         putWord(out, NITRO_BACKGROUND_PROVIDER_BRANCH + 2, 0x0000);
 
@@ -169,16 +160,15 @@ final class AbrpDexUtil {
 
     static void verifyAndroidLocationManagerForced(byte[] dex) {
         if (dex == null || dex.length != ABRP_CLASSES2_LENGTH) throw new IllegalArgumentException("Patched ABRP classes2.dex has unexpected length");
-        requireWords(dex, MAPBOX_PROVIDER_INSNS,
-                0x001a, 0x62fe, 0x0562, MAPBOX_ANDROID_PROVIDER_FIELD, 0x071a, GPS_STRING_INDEX, 0x0112, 0x0000, 0x0928);
+        requireWords(dex, MAPBOX_PROVIDER_INSNS, 0x3e28, 0x0000);
         requireWords(dex, NITRO_ROUTE_INSNS,
-                0x0062, NITRO_PLATFORM_ROUTE_FIELD, 0x0011, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000);
+                0x0062, NITRO_PLATFORM_ROUTE_FIELD, 0x0011, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000);
         requireWords(dex, NITRO_GMS_AVAILABLE_INSNS, 0x0012, 0x000f, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000);
         requireWords(dex, NITRO_BACKGROUND_PROVIDER_BRANCH, 0x0000, 0x0000);
     }
 
     static void verifyMainApplicationSubclassable(byte[] dex) {
-        if (dex == null || dex.length != ABRP_CLASSES1_LENGTH) throw new IllegalArgumentException("Patched ABRP classes.dex has unexpected length");
+        if (dex == null || dex.length != ABRP_CLASSES2_LENGTH) throw new IllegalArgumentException("Patched ABRP classes2.dex has unexpected length");
         int stringIdsSize = i32(dex, 56);
         int stringIdsOff = i32(dex, 60);
         int typeIdsSize = i32(dex, 64);
@@ -218,7 +208,8 @@ final class AbrpDexUtil {
         for (int i = 0; i < size; i++) {
             int dataOff = i32(out, off + i * 4);
             if (oldValue.equals(readDexString(out, dataOff))) {
-                System.arraycopy(replacement, 0, out, dataOff + readUleb128(out, dataOff)[0], replacement.length);
+                int textOff = readUleb128(out, dataOff)[1];
+                System.arraycopy(replacement, 0, out, textOff, replacement.length);
                 matches++;
             }
         }

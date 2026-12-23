@@ -31,10 +31,14 @@ final class AbrpPatchUtil {
     // CAMERA_RIGHT_MOV_SOURCE_OFFSET not needed - already reads from r13 (zero after left patch)
 
     // Rotating navigation camera vertical bias: 0.8 -> 0.6
-    // In 8.0.4, buildSetCameraOptions (function #25809) loads bias from env slot 40 via LoadFromEnvironment.
-    // The module initialization stores 0.8 to slot 40. Patch that stored double to 0.6.
-    // The StoreToEnvironment for slot 40 in function #0 (module init) precedes offset 0x985098.
-    private static final int CAMERA_VERTICAL_BIAS_STORE_OFFSET = 0x00985090; // approximate, verified at runtime
+    // In 8.0.4, function #2619 (module init, offset 0x00a81461) stores 0.8 into env slot 40
+    // consumed by buildSetCameraOptions (function #25809) via LoadFromEnvironment slot 40.
+    // Instruction sequence at 0x00a8266f (rel 0x120e):
+    //   8d 03 9a 99 99 99 99 99 e9 3f   LoadConstDouble r3, 0.8
+    //   39 0e 28 03                     StoreNPToEnvironment r14, slot 40, r3
+    private static final int CAMERA_VERTICAL_BIAS_OPCODE_OFFSET = 0x00a8266f;
+    private static final int CAMERA_VERTICAL_BIAS_DOUBLE_OFFSET = 0x00a82671;
+    private static final int CAMERA_VERTICAL_BIAS_STORE_OFFSET = 0x00a82679;
     private static final long CAMERA_VERTICAL_BIAS_08_BITS = Double.doubleToRawLongBits(0.8);
     private static final long CAMERA_VERTICAL_BIAS_06_BITS = Double.doubleToRawLongBits(0.6);
 
@@ -59,28 +63,21 @@ final class AbrpPatchUtil {
     private static final int DISPLAY_MODE_SYSTEM_ID = 33913; // 0x8479
     private static final int DISPLAY_MODE_AUTOMATIC_ID = 5966; // 0x174e
 
-    // TTS tail (38 bytes from idx 36): releaseNotesVersion Integer 0->Null, voiceEngine/voiceId Null->ShortString
-    // Stock SLP tail (38 bytes at 0x83aa35):
-    // 01 71 00 00 00 00 21 01 22 12 23 71 08 00 00 00 11 23 02 23 01 21 51 70 00 22 41 b0 05 01 00 26 01 21 03 51 a9 00 01 52 62 fa b3
-    // BYD SLP tail: releaseNotesVersion Null, voiceEngine="native" (id 32981), voiceId="en" (id 32729)
-    private static final int DEVICE_SETTINGS_TTS_TAIL_OFFSET = 0x0083aa35;
+    // TTS tail (18 bytes, 0x83aa36..0x83aa48): releaseNotesVersion Integer 0->Null frees 4 bytes,
+    // voiceEngine/voiceId Null run -> ShortString run "native" (32981=0x80d5) / "en" (32729=0x7fd9)
+    private static final int DEVICE_SETTINGS_TTS_TAIL_OFFSET = 0x0083aa36;
     private static final byte[] DEVICE_SETTINGS_TTS_TAIL_STOCK = {
-            (byte)0x01, (byte)0x71, 0x00, 0x00, 0x00, 0x00, (byte)0x21, 0x01,
-            0x22, 0x12, 0x23, 0x71, 0x08, 0x00, 0x00, 0x00,
-            0x11, 0x23, 0x02, 0x23, 0x01, 0x21, 0x51, 0x70, 0x00, 0x22,
-            0x41, (byte)0xb0, 0x05, 0x01, 0x00, 0x26, 0x01, 0x21, 0x03, 0x51,
-            (byte)0xa9, 0x00, 0x01, 0x52, 0x62, (byte)0xfa, (byte)0xb3
+            0x71, 0x00, 0x00, 0x00, 0x00, // releaseNotesVersion: Integer 0 (5 bytes)
+            0x21, 0x01, 0x22, 0x12, 0x23, // booleans: false; null; false x2; true x2; false x3
+            0x71, 0x08, 0x00, 0x00, 0x00, // cameraTransitionZoomRate: Integer 8
+            0x11, 0x23, 0x02              // true; false x3; Null x2 (voiceEngine, voiceId)
     };
-    // BYD tail: releaseNotesVersion Null (tag 0), voiceEngine ShortString "native" (id 32981=0x80d5),
-    // voiceId ShortString "en" (id 32729=0x7fd9), console removed, padded to 38 bytes
     private static final byte[] DEVICE_SETTINGS_TTS_TAIL_BYD = {
-            (byte)0x00,                         // releaseNotesVersion: Null (tag 0) - was Integer 0 (5 bytes)
-            (byte)0x52, (byte)0xd5, (byte)0x80, // voiceEngine: ShortString id 32981 (tag 5, len 2, ULEB128 id)
-            (byte)0x52, (byte)0xd9, (byte)0x7f, // voiceId: ShortString id 32729
-            0x00, 0x00, 0x00, 0x00, 0x00,       // padding to maintain 38 bytes (console removed)
-            0x11, 0x23, 0x02, 0x23, 0x01, 0x21, 0x51, 0x70, 0x00, 0x22,
-            0x41, (byte)0xb0, 0x05, 0x01, 0x00, 0x26, 0x01, 0x21, 0x03, 0x51,
-            (byte)0xa9, 0x00, 0x01, 0x52, 0x62, (byte)0xfa, (byte)0xb3
+            0x01,                         // releaseNotesVersion: Null (1 byte, -4)
+            0x21, 0x01, 0x22, 0x12, 0x23,
+            0x71, 0x08, 0x00, 0x00, 0x00,
+            0x11, 0x23,
+            0x52, (byte)0xd5, (byte)0x80, (byte)0xd9, 0x7f // ShortString len 2: "native", "en" (+4)
     };
 
     private AbrpPatchUtil() {}
@@ -123,13 +120,11 @@ final class AbrpPatchUtil {
         out[CAMERA_LEFT_MOV_SOURCE_OFFSET] = 13; // r13 holds zero (LoadConstZero earlier in function)
         // Right Mov at 0x11f03a7: Mov r19, r13 (source byte at 0x11f03a9 = 13) - already reads from r13
 
-        // Camera vertical bias: 0.8 -> 0.6
-        // The module initialization (function #0) stores 0.8 to env slot 40 via StoreToEnvironment.
-        // The StoreToEnvironment at ~0x985098 stores from a register loaded with LoadConstDouble 0.8.
-        // Patch the double value in the LoadConstDouble instruction that feeds this store.
-        // Verified at runtime: the LoadConstDouble for 0.8 feeding slot 40 store is at CAMERA_VERTICAL_BIAS_STORE_OFFSET - 10.
-        requireLong(out, CAMERA_VERTICAL_BIAS_STORE_OFFSET, CAMERA_VERTICAL_BIAS_08_BITS, "camera vertical bias 0.8");
-        putLongLe(out, CAMERA_VERTICAL_BIAS_STORE_OFFSET, CAMERA_VERTICAL_BIAS_06_BITS);
+        // Camera vertical bias: 0.8 -> 0.6 (LoadConstDouble immediate in function #2619)
+        requireBytes(out, CAMERA_VERTICAL_BIAS_OPCODE_OFFSET, 0x8d, 0x03);
+        requireLong(out, CAMERA_VERTICAL_BIAS_DOUBLE_OFFSET, CAMERA_VERTICAL_BIAS_08_BITS, "camera vertical bias 0.8");
+        requireBytes(out, CAMERA_VERTICAL_BIAS_STORE_OFFSET, 0x39, 0x0e, 0x28, 0x03);
+        putLongLe(out, CAMERA_VERTICAL_BIAS_DOUBLE_OFFSET, CAMERA_VERTICAL_BIAS_06_BITS);
 
         // useCustomSafeAreaInsets: replace GetByIdShort for spacing.lg/md with LoadConstUInt8 76
         // Pattern: GetByIdShort (5 bytes: 0x44 dst obj idx cache) -> LoadConstUInt8 dst, 76 (0x8b dst 0x4c) + LoadConstUndefined unused (0x93 reg)
@@ -188,7 +183,9 @@ final class AbrpPatchUtil {
             requireInt(bundle, offset + 2, PANEL_WIDTH_DP, "patched 360dp panel width");
         }
         requireByte(bundle, CAMERA_LEFT_MOV_SOURCE_OFFSET, 13, "centred left camera padding");
-        requireLong(bundle, CAMERA_VERTICAL_BIAS_STORE_OFFSET, CAMERA_VERTICAL_BIAS_06_BITS, "patched camera vertical bias 0.6");
+        requireBytes(bundle, CAMERA_VERTICAL_BIAS_OPCODE_OFFSET, 0x8d, 0x03);
+        requireLong(bundle, CAMERA_VERTICAL_BIAS_DOUBLE_OFFSET, CAMERA_VERTICAL_BIAS_06_BITS, "patched camera vertical bias 0.6");
+        requireBytes(bundle, CAMERA_VERTICAL_BIAS_STORE_OFFSET, 0x39, 0x0e, 0x28, 0x03);
 
         requireBytes(bundle, ANDROID_BOTTOM_MINIMUM_LG_OFFSET, 0x8b, 0x09, BYD_BOTTOM_SAFE_AREA_DP, 0x93, 0x1b);
         requireBytes(bundle, ANDROID_BOTTOM_MINIMUM_MD_OFFSET, 0x8b, 0x09, BYD_BOTTOM_SAFE_AREA_DP, 0x93, 0x1b);
@@ -254,8 +251,9 @@ final class AbrpPatchUtil {
 
     private static void requireByte(byte[] data, int offset, int expected, String label) {
         int found = data[offset] & 0xff;
-        if (found != expected) {
-            throw new IllegalArgumentException("ABRP patch profile mismatch at " + label + ": expected " + expected + ", found " + found);
+        int expectedByte = expected & 0xff;
+        if (found != expectedByte) {
+            throw new IllegalArgumentException("ABRP patch profile mismatch at " + label + ": expected " + expectedByte + ", found " + found);
         }
     }
 

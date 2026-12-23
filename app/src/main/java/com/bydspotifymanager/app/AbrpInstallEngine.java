@@ -156,24 +156,27 @@ final class AbrpInstallEngine {
                     data = AbrpPatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
                     bundlePatched = true;
                 } else if ("classes.dex".equals(name)) {
-                    // MainApplication is in classes.dex in 8.0.4
-                    if (directBydBattery) data = AbrpDexUtil.makeMainApplicationSubclassable(data);
-                    mainApplicationDexPatched = true;
+                    // No changes needed for classes.dex in 8.0.4
                 } else if ("classes2.dex".equals(name)) {
-                    // Location patches and TTS redirect are both in classes2.dex in 8.0.4
+                    // MainApplication, location patches and TTS redirect are all in classes2.dex in 8.0.4
                     data = AbrpDexUtil.forceAndroidLocationManager(data);
                     locationDexPatched = true;
+                    if (directBydBattery) {
+                        data = AbrpDexUtil.makeMainApplicationSubclassable(data);
+                        mainApplicationDexPatched = true;
+                    }
                     if (nativeBydTts) {
                         data = AbrpDexUtil.redirectTextToSpeechToByd(data);
+                        ttsDexPatched = true;
                     }
-                    ttsDexPatched = true;
                 } else if ("classes3.dex".equals(name)) {
-                    // No patches needed for classes3.dex in 8.0.4, but verify it exists
-                    ttsDexPatched = true; // TTS already handled in classes2.dex
+                    // No patches needed for classes3.dex in 8.0.4
                 }
                 writeEntry(zip, counted.count, entry, data);
             }
-            if (!manifestPatched || !bundlePatched || !mainApplicationDexPatched || !locationDexPatched || !ttsDexPatched) {
+            if (!manifestPatched || !bundlePatched || !locationDexPatched
+                    || (directBydBattery && !mainApplicationDexPatched)
+                    || (nativeBydTts && !ttsDexPatched)) {
                 throw new IllegalArgumentException("ABRP base.apk is missing required BYD display/location patch targets");
             }
 
@@ -239,14 +242,15 @@ final class AbrpInstallEngine {
                 throw new IOException("Expected " + expectedDebugProviders + " ABRP debug provider(s), found " + debugProviders);
             }
             AbrpPatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
+            byte[] classes2Bytes = IoUtil.readAll(zip.getInputStream(classes2));
             if (directBydBattery) {
-                AbrpDexUtil.verifyMainApplicationSubclassable(IoUtil.readAll(zip.getInputStream(classes1)));
+                AbrpDexUtil.verifyMainApplicationSubclassable(classes2Bytes);
             }
-            AbrpDexUtil.verifyAndroidLocationManagerForced(IoUtil.readAll(zip.getInputStream(classes2)));
+            AbrpDexUtil.verifyAndroidLocationManagerForced(classes2Bytes);
             if (nativeBydTts) {
-                AbrpDexUtil.verifyTextToSpeechRedirect(IoUtil.readAll(zip.getInputStream(classes2)));
+                AbrpDexUtil.verifyTextToSpeechRedirect(classes2Bytes);
             } else {
-                AbrpDexUtil.verifyTextToSpeechStock(IoUtil.readAll(zip.getInputStream(classes2)));
+                AbrpDexUtil.verifyTextToSpeechStock(classes2Bytes);
             }
             if (hookNeeded) {
                 byte[] directDex = IoUtil.readAll(zip.getInputStream(directHook));
