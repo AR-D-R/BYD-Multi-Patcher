@@ -17,7 +17,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /** Validates the exact ABRP bundle currently supported by the ABRP profile. */
-final class AbrpSourceValidator {
+final class Abrp804SourceValidator {
     private static final int EXPECTED_APK_COUNT = 28;
     private static final Set<String> REQUIRED_SPLITS = new LinkedHashSet<>(Arrays.asList(
             "base.apk",
@@ -62,7 +62,7 @@ final class AbrpSourceValidator {
         }
     }
 
-    private AbrpSourceValidator() {}
+    private Abrp804SourceValidator() {}
 
     static Validation validateSource(File apkm) {
         if (apkm == null || !apkm.isFile()) {
@@ -99,10 +99,10 @@ final class AbrpSourceValidator {
             String versionName = info.optString("release_version", "");
             long versionCode = info.optLong("versioncode", -1L);
             if (!BuildConfigData.ABRP_PACKAGE.equals(packageName)
-                    || !BuildConfigData.ABRP_SUPPORTED_VERSION.equals(versionName)
-                    || BuildConfigData.ABRP_SUPPORTED_VERSION_CODE != versionCode) {
-                return new Validation(false, "Expected ABRP " + BuildConfigData.ABRP_SUPPORTED_VERSION
-                        + " (" + BuildConfigData.ABRP_SUPPORTED_VERSION_CODE + ") but found "
+                    || !BuildConfigData.ABRP804_SUPPORTED_VERSION.equals(versionName)
+                    || BuildConfigData.ABRP804_SUPPORTED_VERSION_CODE != versionCode) {
+                return new Validation(false, "Expected ABRP " + BuildConfigData.ABRP804_SUPPORTED_VERSION
+                        + " (" + BuildConfigData.ABRP804_SUPPORTED_VERSION_CODE + ") but found "
                         + (versionName.isEmpty() ? "unknown" : versionName) + " (" + versionCode + ") · "
                         + (packageName.isEmpty() ? "unknown package" : packageName) + ".", apkCount);
             }
@@ -117,7 +117,7 @@ final class AbrpSourceValidator {
                 IoUtil.copy(in, out);
             }
             String baseHash = IoUtil.sha256(baseTmp);
-            if (!BuildConfigData.ABRP_BASE_SHA256.equalsIgnoreCase(baseHash)) {
+            if (!BuildConfigData.ABRP804_BASE_SHA256.equalsIgnoreCase(baseHash)) {
                 return new Validation(false, "ABRP base.apk does not match the supported APKMirror 8.0.4 bundle. SHA-256: "
                         + baseHash, apkCount);
             }
@@ -127,7 +127,7 @@ final class AbrpSourceValidator {
                     return new Validation(false, "ABRP base.apk is missing required Android app files.", apkCount);
                 }
             }
-            return new Validation(true, "Verified original ABRP " + BuildConfigData.ABRP_SUPPORTED_VERSION
+            return new Validation(true, "Verified original ABRP " + BuildConfigData.ABRP804_SUPPORTED_VERSION
                     + " APKM · Android 10+ arm64-v8a 480-640dpi · " + apkCount + " APK splits", apkCount);
         } catch (Exception e) {
             return new Validation(false, e.getClass().getSimpleName() + ": " + e.getMessage(), 0);

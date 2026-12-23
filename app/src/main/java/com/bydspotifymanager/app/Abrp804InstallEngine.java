@@ -26,7 +26,7 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 /** Selects, applies the ABRP BYD profile, signs, and stages a compatible APK set. */
-final class AbrpInstallEngine {
+final class Abrp804InstallEngine {
     interface Progress { void onProgress(String message); }
 
     private static final int[] DENSITIES = {120, 160, 213, 240, 320, 480, 640};
@@ -34,7 +34,7 @@ final class AbrpInstallEngine {
     private static final String DEBUG_AUTHORITY = "com.iternio.abrpapp.byddebug.startuplog";
     private static final String DEBUG_ASSET = "abrp_debug_logger/classes.dex";
 
-    private AbrpInstallEngine() {}
+    private Abrp804InstallEngine() {}
 
     static List<File> prepareInstallBundle(Context context, File sourceApkm, File outputDir,
                                            boolean directBydBattery,
@@ -42,7 +42,7 @@ final class AbrpInstallEngine {
                                            boolean nativeBydTts,
                                            boolean enableDebugLogging,
                                            Progress progress) throws Exception {
-        AbrpSourceValidator.Validation validation = AbrpSourceValidator.validateSource(sourceApkm);
+        Abrp804SourceValidator.Validation validation = Abrp804SourceValidator.validateSource(sourceApkm);
         if (!validation.ok) throw new IllegalArgumentException(validation.detail);
         if (!outputDir.exists() && !outputDir.mkdirs()) {
             throw new IllegalStateException("Cannot create ABRP install directory");
@@ -147,26 +147,26 @@ final class AbrpInstallEngine {
                 if (isV1Signature(name) || "stamp-cert-sha256".equals(name)) continue;
                 byte[] data = IoUtil.readAll(source.getInputStream(entry));
                 if ("AndroidManifest.xml".equals(name)) {
-                    data = AbrpPatchUtil.patchManifestForByd(data, directBydBattery, nativeBydTts);
+                    data = Abrp804PatchUtil.patchManifestForByd(data, directBydBattery, nativeBydTts);
                     if (enableDebugLogging) {
                         data = ManifestElementUtil.addApplicationProvider(data, DEBUG_PROVIDER, DEBUG_AUTHORITY, true);
                     }
                     manifestPatched = true;
                 } else if ("assets/index.android.bundle".equals(name)) {
-                    data = AbrpPatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
+                    data = Abrp804PatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
                     bundlePatched = true;
                 } else if ("classes.dex".equals(name)) {
                     // No changes needed for classes.dex in 8.0.4
                 } else if ("classes2.dex".equals(name)) {
                     // MainApplication, location patches and TTS redirect are all in classes2.dex in 8.0.4
-                    data = AbrpDexUtil.forceAndroidLocationManager(data);
+                    data = Abrp804DexUtil.forceAndroidLocationManager(data);
                     locationDexPatched = true;
                     if (directBydBattery) {
-                        data = AbrpDexUtil.makeMainApplicationSubclassable(data);
+                        data = Abrp804DexUtil.makeMainApplicationSubclassable(data);
                         mainApplicationDexPatched = true;
                     }
                     if (nativeBydTts) {
-                        data = AbrpDexUtil.redirectTextToSpeechToByd(data);
+                        data = Abrp804DexUtil.redirectTextToSpeechToByd(data);
                         ttsDexPatched = true;
                     }
                 } else if ("classes3.dex".equals(name)) {
@@ -235,22 +235,22 @@ final class AbrpInstallEngine {
                 throw new IOException("Patched ABRP base.apk is incomplete or has an unexpected BYD Multi Patcher runtime/debug DEX");
             }
             byte[] manifestBytes = IoUtil.readAll(zip.getInputStream(manifest));
-            AbrpPatchUtil.verifyPatchedManifest(manifestBytes, directBydBattery, nativeBydTts);
+            Abrp804PatchUtil.verifyPatchedManifest(manifestBytes, directBydBattery, nativeBydTts);
             int debugProviders = ManifestElementUtil.countApplicationProvider(manifestBytes, DEBUG_PROVIDER);
             int expectedDebugProviders = enableDebugLogging ? 1 : 0;
             if (debugProviders != expectedDebugProviders) {
                 throw new IOException("Expected " + expectedDebugProviders + " ABRP debug provider(s), found " + debugProviders);
             }
-            AbrpPatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
+            Abrp804PatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
             byte[] classes2Bytes = IoUtil.readAll(zip.getInputStream(classes2));
             if (directBydBattery) {
-                AbrpDexUtil.verifyMainApplicationSubclassable(classes2Bytes);
+                Abrp804DexUtil.verifyMainApplicationSubclassable(classes2Bytes);
             }
-            AbrpDexUtil.verifyAndroidLocationManagerForced(classes2Bytes);
+            Abrp804DexUtil.verifyAndroidLocationManagerForced(classes2Bytes);
             if (nativeBydTts) {
-                AbrpDexUtil.verifyTextToSpeechRedirect(classes2Bytes);
+                Abrp804DexUtil.verifyTextToSpeechRedirect(classes2Bytes);
             } else {
-                AbrpDexUtil.verifyTextToSpeechStock(classes2Bytes);
+                Abrp804DexUtil.verifyTextToSpeechStock(classes2Bytes);
             }
             if (hookNeeded) {
                 byte[] directDex = IoUtil.readAll(zip.getInputStream(directHook));

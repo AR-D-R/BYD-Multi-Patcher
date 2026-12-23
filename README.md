@@ -29,6 +29,7 @@ Thanks to **lexwah** for contributing.
 - **Spotify 8.9.76.538**
 - **Waze 5.24.0.1**
 - **ABRP 8.0.4**
+- **ABRP 7.1.7** (selectable inside the ABRP profile)
 
 ![app](docs/images/app.png)
 
@@ -85,7 +86,7 @@ Main changes include:
 
 ## ABRP
 
-ABRP 8.0.4 gets direct integration with the BYD head unit.
+The ABRP profile supports both **ABRP 8.0.4** and the previous **ABRP 7.1.7** patch. Select the version inside the ABRP version card before choosing the APKM file; each version keeps its own source file and validation. ABRP gets direct integration with the BYD head unit.
 
 Main changes include:
 
@@ -142,6 +143,9 @@ Main changes include:
 
    - **ABRP 8.0.4**  
      https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-4-release/a-better-routeplanner-abrp-8-0-4-android-apk-download/
+
+   - **ABRP 7.1.7** (legacy)
+     https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-7-release/a-better-routeplanner-abrp-7-1-7-android-apk-download/
 
 6. Download the required APKM.
 

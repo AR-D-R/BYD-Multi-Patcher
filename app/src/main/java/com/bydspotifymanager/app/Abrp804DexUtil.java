@@ -3,7 +3,7 @@ package com.bydspotifymanager.app;
 import java.nio.charset.StandardCharsets;
 
 /** Small, exact-version DEX edits used by the ABRP BYD profile (8.0.4). */
-final class AbrpDexUtil {
+final class Abrp804DexUtil {
     private static final String MAIN_APPLICATION = "Lcom/iternio/abrpapp/MainApplication;";
     private static final int ACC_PUBLIC = 0x0001;
     private static final int ACC_FINAL = 0x0010;
@@ -45,7 +45,7 @@ final class AbrpDexUtil {
     // NitroBackgroundLocationController.startNativeLocationUpdates branch: NOP FUSED branch
     private static final int NITRO_BACKGROUND_PROVIDER_BRANCH = 0x0039afc4;
 
-    private AbrpDexUtil() {}
+    private Abrp804DexUtil() {}
 
     static byte[] makeMainApplicationSubclassable(byte[] input) throws Exception {
         if (input == null || input.length != ABRP_CLASSES2_LENGTH
