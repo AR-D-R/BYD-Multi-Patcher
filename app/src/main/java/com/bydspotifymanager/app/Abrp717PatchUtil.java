@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** Exact, version-locked BYD layout edits for ABRP 7.1.7 (Hermes bytecode v98). */
-final class AbrpPatchUtil {
+final class Abrp717PatchUtil {
     static final int PANEL_WIDTH_DP = 360;
     static final int BYD_BOTTOM_SAFE_AREA_DP = 76;
 
@@ -14,7 +14,7 @@ final class AbrpPatchUtil {
     private static final int HERMES_VERSION = 98;
     private static final int HERMES_LENGTH = 21_850_384;
 
-    // These offsets are protected by AbrpSourceValidator's exact base.apk hash and by
+    // These offsets are protected by Abrp717SourceValidator's exact base.apk hash and by
     // per-edit old-value assertions below. They refer to ABRP 7.1.7's index.android.bundle.
     private static final int[] PANEL_WIDTH_IMMEDIATE_OFFSETS = {
             0x00bc1d3b, // BOTTOM_SHEET_MAX_WIDTH
@@ -70,7 +70,7 @@ final class AbrpPatchUtil {
             0x00, 0x00, 0x00, 0x24, 0x01, 0x21, 0x02, 0x61
     };
 
-    private AbrpPatchUtil() {}
+    private Abrp717PatchUtil() {}
 
     static byte[] patchHermesBundle(byte[] input, boolean autoDayNightDefault, boolean nativeBydTts) throws Exception {
         if (input == null || input.length != HERMES_LENGTH) {

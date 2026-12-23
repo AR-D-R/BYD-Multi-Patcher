@@ -10,8 +10,8 @@ android {
         applicationId 'com.bydspotifymanager.app'
         minSdk 28
         targetSdk 35
-        versionCode 210
-        versionName '2.1'
+        versionCode 220
+        versionName '2.2'
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ android {
             assets.srcDir("$buildDir/generated/autoResumeAssets")
             assets.srcDir("$buildDir/generated/clusterBridgeAssets")
             assets.srcDir("$buildDir/generated/abrpDirectHookAssets")
+            assets.srcDir("$buildDir/generated/abrp717DirectHookAssets")
             assets.srcDir("$buildDir/generated/wazeDebugLoggerAssets")
             assets.srcDir("$buildDir/generated/abrpDebugLoggerAssets")
         }
@@ -339,6 +340,99 @@ tasks.register('dexAbrpDirectHook', Exec) {
 }
 
 
+// ABRP 7.1.7 uses unobfuscated OkHttp 3/Okio 1 descriptors. Its direct telemetry hook must be
+// compiled separately from the ABRP 8.0.5 R8-obfuscated hook and is injected only for 7.1.7.
+def abrp717DirectHookSrcDir = file("$projectDir/abrp717directhooksrc")
+def abrp717DirectHookStubSrcDir = file("$projectDir/abrp717directhookstubs")
+def abrp717DirectHookStubClassesDir = layout.buildDirectory.dir('abrp717DirectHookStub/classes')
+def abrp717DirectHookStubJarFile = layout.buildDirectory.file('abrp717DirectHookStub/abrp_direct_stub_717.jar')
+def abrp717DirectHookClassesDir = layout.buildDirectory.dir('abrp717DirectHook/classes')
+def abrp717DirectHookJarFile = layout.buildDirectory.file('abrp717DirectHook/abrp_direct_hook_717.jar')
+def abrp717DirectHookAssetsDir = layout.buildDirectory.dir('generated/abrp717DirectHookAssets/abrp_direct_hook_717')
+
+tasks.register('compileAbrp717DirectHookStub', JavaCompile) {
+    source = fileTree(abrp717DirectHookStubSrcDir) { include '**/*.java' }
+    classpath = files(new File(android.sdkDirectory, 'platforms/android-35/android.jar'))
+    destinationDirectory.set(abrp717DirectHookStubClassesDir)
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('jarAbrp717DirectHookStub', Jar) {
+    dependsOn 'compileAbrp717DirectHookStub'
+    archiveFileName.set('abrp_direct_stub_717.jar')
+    destinationDirectory.set(layout.buildDirectory.dir('abrp717DirectHookStub'))
+    from(abrp717DirectHookStubClassesDir)
+}
+
+tasks.register('compileAbrp717DirectHook', JavaCompile) {
+    dependsOn 'jarAbrp717DirectHookStub'
+    source = fileTree(abrp717DirectHookSrcDir) { include '**/*.java' }
+    classpath = files(
+            new File(android.sdkDirectory, 'platforms/android-35/android.jar'),
+            abrp717DirectHookStubJarFile
+    )
+    destinationDirectory.set(abrp717DirectHookClassesDir)
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('jarAbrp717DirectHook', Jar) {
+    dependsOn 'compileAbrp717DirectHook'
+    archiveFileName.set('abrp_direct_hook_717.jar')
+    destinationDirectory.set(layout.buildDirectory.dir('abrp717DirectHook'))
+    from(abrp717DirectHookClassesDir)
+}
+
+tasks.register('dexAbrp717DirectHook', Exec) {
+    dependsOn 'jarAbrp717DirectHook', 'jarAbrp717DirectHookStub'
+    inputs.file(abrp717DirectHookJarFile)
+    outputs.file(layout.buildDirectory.file('generated/abrp717DirectHookAssets/abrp_direct_hook_717/classes.dex'))
+    doFirst {
+        File sdk = android.sdkDirectory
+        boolean isWindows = System.getProperty('os.name').toLowerCase().contains('win')
+        String d8Name = isWindows ? 'd8.bat' : 'd8'
+        File buildToolsRoot = new File(sdk, 'build-tools')
+        File[] candidates = buildToolsRoot.listFiles({ File f -> new File(f, d8Name).isFile() } as FileFilter)
+        if (candidates == null || candidates.length == 0) {
+            throw new GradleException("Android SDK build-tools with ${d8Name} were not found under ${buildToolsRoot}")
+        }
+        Arrays.sort(candidates, { File a, File b -> a.name <=> b.name } as Comparator<File>)
+        File d8 = new File(candidates[candidates.length - 1], d8Name)
+        File outDir = abrp717DirectHookAssetsDir.get().asFile
+        if (outDir.exists() && !outDir.deleteDir()) {
+            throw new GradleException("Could not clean ABRP 7.1.7 direct telemetry hook output directory: ${outDir}")
+        }
+        outDir.mkdirs()
+        File androidJar = new File(sdk, 'platforms/android-35/android.jar')
+        File stubJar = abrp717DirectHookStubJarFile.get().asFile
+        if (!androidJar.isFile() || !stubJar.isFile()) {
+            throw new GradleException('Android 35 platform and ABRP 7.1.7 compile stubs are required to build the direct telemetry hook')
+        }
+        if (isWindows) {
+            commandLine 'cmd', '/c', d8.absolutePath,
+                    '--release', '--min-api', '28',
+                    '--lib', androidJar.absolutePath,
+                    '--lib', stubJar.absolutePath,
+                    '--output', outDir.absolutePath, abrp717DirectHookJarFile.get().asFile.absolutePath
+        } else {
+            commandLine d8.absolutePath,
+                    '--release', '--min-api', '28',
+                    '--lib', androidJar.absolutePath,
+                    '--lib', stubJar.absolutePath,
+                    '--output', outDir.absolutePath, abrp717DirectHookJarFile.get().asFile.absolutePath
+        }
+    }
+    doLast {
+        File dex = new File(abrp717DirectHookAssetsDir.get().asFile, 'classes.dex')
+        if (!dex.isFile() || dex.length() < 256) {
+            throw new GradleException('ABRP 7.1.7 direct telemetry hook DEX was not generated')
+        }
+    }
+}
+
 
 // Optional five-minute Waze startup logger. This tiny standalone DEX is injected only when
 // the red Waze 5.24 troubleshooting toggle is enabled. It uses Android framework APIs only.
@@ -472,7 +566,7 @@ tasks.register('dexAbrpDebugLogger', Exec) {
     }
 }
 
-tasks.named('preBuild').configure { dependsOn 'dexLhsHook', 'dexAutoResume', 'dexClusterBridge', 'dexAbrpDirectHook', 'dexWazeDebugLogger', 'dexAbrpDebugLogger' }
+tasks.named('preBuild').configure { dependsOn 'dexLhsHook', 'dexAutoResume', 'dexClusterBridge', 'dexAbrpDirectHook', 'dexAbrp717DirectHook', 'dexWazeDebugLogger', 'dexAbrpDebugLogger' }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
