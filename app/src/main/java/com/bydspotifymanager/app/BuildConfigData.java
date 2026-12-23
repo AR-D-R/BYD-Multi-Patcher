@@ -1,7 +1,7 @@
 package com.bydspotifymanager.app;
 
 final class BuildConfigData {
-    static final String MANAGER_VERSION = "2.1";
+    static final String MANAGER_VERSION = "2.2";
 
     // Spotify 9.1.
     static final String SUPPORTED_VERSION = "9.1.82.2161";

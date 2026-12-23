@@ -1,8 +1,15 @@
-# BYD Multi Patcher v2.1
+# BYD Multi Patcher v2.2
 
 BYD Multi Patcher modifies supported Spotify, Waze and A Better Routeplanner builds for BYD Android head units.
 
 The project started as BYD Spotify Patcher. Version 2.X expands it into one patcher for Spotify, Waze and ABRP.
+
+## What changed in v2.2
+
+- Updated the **ABRP** profile to **ABRP 8.0.5** while keeping **ABRP 7.1.7** selectable as a legacy profile.
+- Each ABRP version has its own source file, validation, runtime hook and saved APKM naming.
+- Fixed **Uninstall** buttons on Android 10+ for downgrade and signature-mismatch dialogs.
+- Updated APKMirror links to the correct Android 10+ arm64-v8a 480-640dpi variant.
 
 ## What changed in v2.1
 
