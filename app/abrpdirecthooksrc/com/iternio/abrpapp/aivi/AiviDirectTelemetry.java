@@ -15,12 +15,12 @@ import java.util.regex.Pattern;
 /**
  * Local ABRP telemetry bridge.
  *
- * ABRP 8.0.4 already opens an SSE subscription to /2/tlm?vehicleIds=... and then feeds
+ * ABRP 8.0.5 already opens an SSE subscription to /2/tlm?vehicleIds=... and then feeds
  * those points through its normal processMessageQueue -> updateVehicleTelemetry path.
  * We replace only that stream with locally generated SOC points, so no telemetry token,
  * companion APK or upload to Iternio is needed for battery percentage.
  *
- * The HTTP/OkHttp classes in ABRP 8.0.4 are R8-obfuscated, so the actual HTTP interceptor
+ * The HTTP/OkHttp classes in ABRP 8.0.5 are R8-obfuscated, so the actual HTTP interceptor
  * lives in the default-package AiviBydHttpHook class and is installed by reflection.
  */
 public final class AiviDirectTelemetry {
@@ -51,7 +51,7 @@ public final class AiviDirectTelemetry {
     public static boolean isTelemetryStream(String method, String url) {
         if (!"GET".equalsIgnoreCase(method)) return false;
         if (url == null || !url.contains("vehicleIds=")) return false;
-        // Version-locked ABRP 8.0.4 uses the v2 Iternio telemetry stream. Match both the
+        // Version-locked ABRP 8.0.5 uses the v2 Iternio telemetry stream. Match both the
         // canonical public URL and a path-only equivalent in case the app changes host aliases.
         return url.contains("/2/tlm?") || url.contains("/2/tlm&");
     }

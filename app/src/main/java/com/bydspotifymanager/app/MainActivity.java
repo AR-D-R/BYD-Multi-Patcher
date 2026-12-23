@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
         setupActions();
         String selectedProfile = prefs.getString("selected_engine", "91");
         if ("waze".equals(selectedProfile)) selectedProfile = "waze24"; // migrate v2.1 preference
-        if ("abrp".equals(selectedProfile) || "abrp804".equals(selectedProfile)) selectedProfile = "abrp805"; // migrate legacy ABRP 8.0.4 preference to 8.0.5
+        if ("abrp".equals(selectedProfile) || "abrp804".equals(selectedProfile)) selectedProfile = "abrp805"; // migrate legacy ABRP preference to 8.0.5
         engine89 = "89".equals(selectedProfile);
         engineWaze = "waze24".equals(selectedProfile);
         engineWaze59 = "waze59".equals(selectedProfile);

@@ -341,7 +341,7 @@ tasks.register('dexAbrpDirectHook', Exec) {
 
 
 // ABRP 7.1.7 uses unobfuscated OkHttp 3/Okio 1 descriptors. Its direct telemetry hook must be
-// compiled separately from the ABRP 8.0.4 R8-obfuscated hook and is injected only for 7.1.7.
+// compiled separately from the ABRP 8.0.5 R8-obfuscated hook and is injected only for 7.1.7.
 def abrp717DirectHookSrcDir = file("$projectDir/abrp717directhooksrc")
 def abrp717DirectHookStubSrcDir = file("$projectDir/abrp717directhookstubs")
 def abrp717DirectHookStubClassesDir = layout.buildDirectory.dir('abrp717DirectHookStub/classes')

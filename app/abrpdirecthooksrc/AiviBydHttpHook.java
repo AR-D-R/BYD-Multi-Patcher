@@ -13,10 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * ABRP 8.0.4 R8-obfuscated OkHttp bridge.
+ * ABRP 8.0.5 R8-obfuscated OkHttp bridge.
  *
  * The classes g47/f47/zm8/ve8/z35/zp8/dj4/dq8/gn0/tpc/ne8/uy/t0c/aw7 are compile-time
- * stubs for ABRP 8.0.4's obfuscated OkHttp/Okio classes supplied by the real ABRP DEX at
+ * stubs for ABRP 8.0.5's obfuscated OkHttp/Okio classes supplied by the real ABRP DEX at
  * runtime. This class stays in the default package so it can reference those obfuscated
  * descriptors directly.
  */

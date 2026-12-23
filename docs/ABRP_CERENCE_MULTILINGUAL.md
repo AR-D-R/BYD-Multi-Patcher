@@ -16,7 +16,7 @@ If multiple Cerence voices use the same locale, the first uses the normal locale
 
 ## Suggested test
 
-- Patch ABRP 8.0.4 with **BYD native Cerence TTS** enabled.
+- Patch ABRP 8.0.5 with **BYD native Cerence TTS** enabled.
 - Open ABRP navigation/voice settings and select **BYD Cerence**.
 - Open **Navigation Voice** and confirm multiple installed locales are shown.
 - On the Danish vehicle, look for `da-DK` (or another Danish entry if the firmware reports a different locale).
