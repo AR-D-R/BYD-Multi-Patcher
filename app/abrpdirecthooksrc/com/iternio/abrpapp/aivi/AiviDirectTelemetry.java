@@ -6,10 +6,16 @@ import android.os.Build;
 import com.facebook.react.modules.network.OkHttpClientFactory;
 import com.facebook.react.modules.network.OkHttpClientProvider;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -72,7 +78,9 @@ public final class AiviDirectTelemetry {
         @Override public Response intercept(Chain chain) throws IOException {
             Request request = chain.request();
             String url = request.url().toString();
-            if (!isTelemetryStream(request, url)) return chain.proceed(request);
+            if (!isTelemetryStream(request, url)) {
+                return proceedWithOfflineCache(chain, request, url);
+            }
 
             List<Long> vehicleIds = parseVehicleIds(url);
             if (vehicleIds.isEmpty()) {
@@ -102,6 +110,132 @@ public final class AiviDirectTelemetry {
                     .header("Connection", "keep-alive")
                     .body(body)
                     .build();
+        }
+
+        private Response proceedWithOfflineCache(Chain chain, Request request, String url) throws IOException {
+            if (!isStartupCacheableUrl(url)) {
+                return chain.proceed(request);
+            }
+            String cacheKey = sha256Hex(request.method() + " " + url);
+            try {
+                Response resp = chain.proceed(request);
+                if (resp != null && resp.isSuccessful() && resp.body() != null) {
+                    ResponseBody origBody = resp.body();
+                    byte[] bytes = origBody.bytes();
+                    String contentType = resp.header("Content-Type");
+                    writeCache(context, cacheKey, bytes, contentType);
+                    BufferedSource replaySource = Okio.buffer(Okio.source(new ByteArrayInputStream(bytes)));
+                    ResponseBody replayBody = ResponseBody.create(origBody.contentType(), bytes.length, replaySource);
+                    return resp.newBuilder().body(replayBody).build();
+                }
+                return resp;
+            } catch (IOException networkError) {
+                CachedEntry cached = readCache(context, cacheKey);
+                if (cached != null) {
+                    String ct = (cached.contentType != null && !cached.contentType.isEmpty())
+                            ? cached.contentType
+                            : "application/json; charset=utf-8";
+                    BufferedSource source = Okio.buffer(Okio.source(new ByteArrayInputStream(cached.body)));
+                    ResponseBody body = ResponseBody.create(null, cached.body.length, source);
+                    return new Response.Builder()
+                            .request(request)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .header("Content-Type", ct)
+                            .body(body)
+                            .build();
+                }
+                throw networkError;
+            }
+        }
+    }
+
+    private static boolean isStartupCacheableUrl(String url) {
+        return url.startsWith("https://accounts.abetterrouteplanner.com/.well-known/openid-configuration")
+                || url.startsWith("https://accounts.abetterrouteplanner.com/token")
+                || url.startsWith("https://api.iternio.com/1/session/get_session")
+                || url.startsWith("https://api.iternio.com/1/session/get_tlm")
+                || url.startsWith("https://api.iternio.com/1/vehicles/get_vehicle_data")
+                || url.startsWith("https://api.iternio.com/2/vehicle/_list")
+                || url.startsWith("https://api.iternio.com/2/app/config")
+                || url.startsWith("https://api.iternio.com/2/vehicle-model/");
+    }
+
+    private static final class CachedEntry {
+        final byte[] body;
+        final String contentType;
+        CachedEntry(byte[] body, String contentType) {
+            this.body = body;
+            this.contentType = contentType;
+        }
+    }
+
+    private static File cacheDir(Context context) {
+        File dir = new File(context.getFilesDir(), "byd_tlm_cache");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private static void writeCache(Context context, String key, byte[] body, String contentType) {
+        if (key == null || body == null || body.length == 0) return;
+        try {
+            File dir = cacheDir(context);
+            File bodyFile = new File(dir, key + ".bin");
+            try (FileOutputStream fos = new FileOutputStream(bodyFile)) {
+                fos.write(body);
+            }
+            if (contentType != null && !contentType.isEmpty()) {
+                File ctFile = new File(dir, key + ".ct");
+                try (FileOutputStream fos = new FileOutputStream(ctFile)) {
+                    fos.write(contentType.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static CachedEntry readCache(Context context, String key) {
+        if (key == null) return null;
+        try {
+            File dir = cacheDir(context);
+            File bodyFile = new File(dir, key + ".bin");
+            if (!bodyFile.isFile() || bodyFile.length() <= 0) return null;
+            byte[] body = readAllBytes(bodyFile);
+            String ct = null;
+            File ctFile = new File(dir, key + ".ct");
+            if (ctFile.isFile() && ctFile.length() > 0 && ctFile.length() < 256) {
+                ct = new String(readAllBytes(ctFile), StandardCharsets.UTF_8).trim();
+            }
+            return new CachedEntry(body, ct);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static byte[] readAllBytes(File file) throws IOException {
+        try (FileInputStream fis = new FileInputStream(file);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = fis.read(buf)) >= 0) {
+                if (n > 0) baos.write(buf, 0, n);
+            }
+            return baos.toByteArray();
+        }
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return Integer.toHexString(input.hashCode());
         }
     }
 
