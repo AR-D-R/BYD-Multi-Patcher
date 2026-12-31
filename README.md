@@ -1,8 +1,15 @@
-# BYD Multi Patcher v2.1
+# BYD Multi Patcher v2.2
 
 BYD Multi Patcher modifies supported Spotify, Waze and A Better Routeplanner builds for BYD Android head units.
 
 The project started as BYD Spotify Patcher. Version 2.X expands it into one patcher for Spotify, Waze and ABRP.
+
+## What changed in v2.2
+
+- Updated the **ABRP** profile to **ABRP 8.0.5** while keeping **ABRP 7.1.7** selectable as a legacy profile.
+- Each ABRP version has its own source file, validation, runtime hook and saved APKM naming.
+- Fixed **Uninstall** buttons on Android 10+ for downgrade and signature-mismatch dialogs.
+- Updated APKMirror links to the correct Android 10+ arm64-v8a 480-640dpi variant.
 
 ## What changed in v2.1
 
@@ -28,7 +35,9 @@ Thanks to **lexwah** for contributing.
 - **Spotify 9.1.82.2161**
 - **Spotify 8.9.76.538**
 - **Waze 5.24.0.1**
-- **ABRP 7.1.7**
+- **ABRP 8.0.5** (current)
+- **ABRP 7.1.7** (legacy)
+  - Both ABRP versions are selectable inside the ABRP profile.
 
 ![app](docs/images/app.png)
 
@@ -85,7 +94,7 @@ Main changes include:
 
 ## ABRP
 
-ABRP 7.1.7 gets direct integration with the BYD head unit.
+The ABRP profile supports **ABRP 8.0.5** and **ABRP 7.1.7**. Select the version inside the ABRP version card before choosing the APKM file; each version keeps its own source file and validation. ABRP gets direct integration with the BYD head unit.
 
 Main changes include:
 
@@ -140,7 +149,10 @@ Main changes include:
    - **Waze 5.24.0.1**  
      https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-24-0-1-release/waze-navigation-live-traffic-5-24-0-1-2-android-apk-download/
 
-   - **ABRP 7.1.7**  
+   - **ABRP 8.0.5** (Android 10+ · arm64-v8a · 480-640dpi)
+     https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-5-release/a-better-routeplanner-abrp-8-0-5-android-apk-download/
+
+   - **ABRP 7.1.7** (legacy)
      https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-7-release/a-better-routeplanner-abrp-7-1-7-android-apk-download/
 
 6. Download the required APKM.

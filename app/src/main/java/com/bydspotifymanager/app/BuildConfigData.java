@@ -1,7 +1,7 @@
 package com.bydspotifymanager.app;
 
 final class BuildConfigData {
-    static final String MANAGER_VERSION = "2.1";
+    static final String MANAGER_VERSION = "2.2";
 
     // Spotify 9.1.
     static final String SUPPORTED_VERSION = "9.1.82.2161";
@@ -24,7 +24,6 @@ final class BuildConfigData {
     static final String WAZE_SUPPORTED_VERSION = "5.24.0.1";
     static final long WAZE_SUPPORTED_VERSION_CODE = 1030729L;
     static final String WAZE_PACKAGE = "com.waze";
-    // Exact reference hash: matching it marks the source TESTED; other valid Waze bundles use compatibility mode.
     static final String WAZE_BASE_SHA256 = "cc49acf7a9eb00d9a990e12c6d269c30dffd2780182481c8506fe5c46ebc6860";
     static final String WAZE_APKMIRROR_URL = "https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-24-0-1-release/waze-navigation-live-traffic-5-24-0-1-2-android-apk-download/";
 
@@ -34,12 +33,20 @@ final class BuildConfigData {
     static final String WAZE59_BASE_SHA256 = "98ba20d667948424f18b3dbefd78ee17160e97a1353812d0477dc95c0b4c4f51";
     static final String WAZE59_APKMIRROR_URL = "https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-9-5-4-release/waze-navigation-live-traffic-5-9-5-4-android-apk-download/";
 
-    // A Better Routeplanner 7.1.7 APKMirror universal 120-640dpi bundle.
-    static final String ABRP_SUPPORTED_VERSION = "7.1.7";
-    static final long ABRP_SUPPORTED_VERSION_CODE = 5980L;
+    // A Better Routeplanner package shared by both selectable patch profiles.
     static final String ABRP_PACKAGE = "com.iternio.abrpapp";
-    static final String ABRP_BASE_SHA256 = "01fb6a0da82ddcd904c2b96a984bd86426f0c34f975f7cc1bd348cded4be5450";
-    static final String ABRP_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-7-release/a-better-routeplanner-abrp-7-1-7-android-apk-download/";
+
+    // A Better Routeplanner 8.0.5 APKMirror Android 10+ bundle (arm64-v8a, 480-640dpi, 24 languages).
+    static final String ABRP805_SUPPORTED_VERSION = "8.0.5";
+    static final long ABRP805_SUPPORTED_VERSION_CODE = 6179L;
+    static final String ABRP805_BASE_SHA256 = "f2422a2ab127793963cde9a3d2596970f230edce7c0c237f742963ba32a4bc8f";
+    static final String ABRP805_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc/a-better-routeplanner-abrp/a-better-routeplanner-abrp-8-0-5-release/a-better-routeplanner-abrp-8-0-5-android-apk-download/";
+
+    // A Better Routeplanner 7.1.7 APKMirror universal 120-640dpi bundle (36 splits).
+    static final String ABRP717_SUPPORTED_VERSION = "7.1.7";
+    static final long ABRP717_SUPPORTED_VERSION_CODE = 5980L;
+    static final String ABRP717_BASE_SHA256 = "01fb6a0da82ddcd904c2b96a984bd86426f0c34f975f7cc1bd348cded4be5450";
+    static final String ABRP717_APKMIRROR_URL = "https://www.apkmirror.com/apk/rivian-llc-2/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-7-release/a-better-routeplanner-abrp-7-1-7-android-apk-download/";
 
     // Keep the original alias so existing SpotifyPlus installs retain update compatibility.
     static final String KEY_ALIAS = "byd_spotify_manager_spotifyplus";

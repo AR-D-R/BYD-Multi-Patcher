@@ -3,13 +3,13 @@ package com.bydspotifymanager.app;
 import java.nio.charset.StandardCharsets;
 
 /** Small, exact-version DEX edits used by the ABRP BYD profile. */
-final class AbrpDexUtil {
+final class Abrp717DexUtil {
     private static final String MAIN_APPLICATION = "Lcom/iternio/abrpapp/MainApplication;";
     private static final int ACC_PUBLIC = 0x0001;
     private static final int ACC_FINAL = 0x0010;
 
     /*
-     * ABRP 7.1.7 classes5.dex is protected by AbrpSourceValidator's exact base.apk
+     * ABRP 7.1.7 classes5.dex is protected by Abrp717SourceValidator's exact base.apk
      * SHA-256 before these offsets are ever used.  Assertions below additionally
      * verify every original instruction we replace.
      *
@@ -45,7 +45,7 @@ final class AbrpDexUtil {
     // navigation configuration use startPlatformLocationUpdates() instead.
     private static final int NITRO_BACKGROUND_PROVIDER_BRANCH = 0x002ea4d8;
 
-    private AbrpDexUtil() {}
+    private Abrp717DexUtil() {}
 
     static byte[] makeMainApplicationSubclassable(byte[] input) throws Exception {
         if (input == null || input.length < 112

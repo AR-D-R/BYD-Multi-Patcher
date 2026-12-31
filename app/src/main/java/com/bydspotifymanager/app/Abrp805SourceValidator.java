@@ -17,22 +17,37 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /** Validates the exact ABRP bundle currently supported by the ABRP profile. */
-final class AbrpSourceValidator {
-    private static final int EXPECTED_APK_COUNT = 36;
+final class Abrp805SourceValidator {
+    private static final int EXPECTED_APK_COUNT = 28;
     private static final Set<String> REQUIRED_SPLITS = new LinkedHashSet<>(Arrays.asList(
             "base.apk",
             "split_config.arm64_v8a.apk",
-            "split_config.armeabi_v7a.apk",
-            "split_config.x86.apk",
-            "split_config.x86_64.apk",
-            "split_config.ldpi.apk",
-            "split_config.mdpi.apk",
-            "split_config.tvdpi.apk",
-            "split_config.hdpi.apk",
-            "split_config.xhdpi.apk",
             "split_config.xxhdpi.apk",
             "split_config.xxxhdpi.apk",
-            "split_config.en.apk"
+            "split_config.ar.apk",
+            "split_config.de.apk",
+            "split_config.en.apk",
+            "split_config.es.apk",
+            "split_config.et.apk",
+            "split_config.fi.apk",
+            "split_config.fr.apk",
+            "split_config.hi.apk",
+            "split_config.hu.apk",
+            "split_config.in.apk",
+            "split_config.it.apk",
+            "split_config.ja.apk",
+            "split_config.ko.apk",
+            "split_config.ms.apk",
+            "split_config.nl.apk",
+            "split_config.pl.apk",
+            "split_config.pt.apk",
+            "split_config.ru.apk",
+            "split_config.sv.apk",
+            "split_config.th.apk",
+            "split_config.tr.apk",
+            "split_config.uk.apk",
+            "split_config.vi.apk",
+            "split_config.zh.apk"
     ));
 
     static final class Validation {
@@ -47,7 +62,7 @@ final class AbrpSourceValidator {
         }
     }
 
-    private AbrpSourceValidator() {}
+    private Abrp805SourceValidator() {}
 
     static Validation validateSource(File apkm) {
         if (apkm == null || !apkm.isFile()) {
@@ -62,13 +77,13 @@ final class AbrpSourceValidator {
                 if (!name.contains("/") && name.endsWith(".apk")) apkCount++;
             }
             if (apkCount != EXPECTED_APK_COUNT) {
-                return new Validation(false, "Expected the linked ABRP 7.1.7 APKM with "
+                return new Validation(false, "Expected the linked ABRP 8.0.5 APKM with "
                         + EXPECTED_APK_COUNT + " APK splits; found " + apkCount + ".", apkCount);
             }
             for (String required : REQUIRED_SPLITS) {
                 if (bundle.getEntry(required) == null) {
                     return new Validation(false, "ABRP APKM variant mismatch: missing " + required
-                            + ". Use the linked universal 120-640dpi APKM variant.", apkCount);
+                            + ". Use the linked Android 10+ arm64-v8a 480-640dpi APKM variant.", apkCount);
                 }
             }
 
@@ -84,10 +99,10 @@ final class AbrpSourceValidator {
             String versionName = info.optString("release_version", "");
             long versionCode = info.optLong("versioncode", -1L);
             if (!BuildConfigData.ABRP_PACKAGE.equals(packageName)
-                    || !BuildConfigData.ABRP_SUPPORTED_VERSION.equals(versionName)
-                    || BuildConfigData.ABRP_SUPPORTED_VERSION_CODE != versionCode) {
-                return new Validation(false, "Expected ABRP " + BuildConfigData.ABRP_SUPPORTED_VERSION
-                        + " (" + BuildConfigData.ABRP_SUPPORTED_VERSION_CODE + ") but found "
+                    || !BuildConfigData.ABRP805_SUPPORTED_VERSION.equals(versionName)
+                    || BuildConfigData.ABRP805_SUPPORTED_VERSION_CODE != versionCode) {
+                return new Validation(false, "Expected ABRP " + BuildConfigData.ABRP805_SUPPORTED_VERSION
+                        + " (" + BuildConfigData.ABRP805_SUPPORTED_VERSION_CODE + ") but found "
                         + (versionName.isEmpty() ? "unknown" : versionName) + " (" + versionCode + ") · "
                         + (packageName.isEmpty() ? "unknown package" : packageName) + ".", apkCount);
             }
@@ -102,8 +117,8 @@ final class AbrpSourceValidator {
                 IoUtil.copy(in, out);
             }
             String baseHash = IoUtil.sha256(baseTmp);
-            if (!BuildConfigData.ABRP_BASE_SHA256.equalsIgnoreCase(baseHash)) {
-                return new Validation(false, "ABRP base.apk does not match the supported APKMirror 7.1.7 bundle. SHA-256: "
+            if (!BuildConfigData.ABRP805_BASE_SHA256.equalsIgnoreCase(baseHash)) {
+                return new Validation(false, "ABRP base.apk does not match the supported APKMirror 8.0.5 bundle. SHA-256: "
                         + baseHash, apkCount);
             }
             try (ZipFile base = new ZipFile(baseTmp)) {
@@ -112,8 +127,8 @@ final class AbrpSourceValidator {
                     return new Validation(false, "ABRP base.apk is missing required Android app files.", apkCount);
                 }
             }
-            return new Validation(true, "Verified original ABRP " + BuildConfigData.ABRP_SUPPORTED_VERSION
-                    + " APKM · universal 120-640dpi · " + apkCount + " APK splits", apkCount);
+            return new Validation(true, "Verified original ABRP " + BuildConfigData.ABRP805_SUPPORTED_VERSION
+                    + " APKM · Android 10+ arm64-v8a 480-640dpi · " + apkCount + " APK splits", apkCount);
         } catch (Exception e) {
             return new Validation(false, e.getClass().getSimpleName() + ": " + e.getMessage(), 0);
         } finally {

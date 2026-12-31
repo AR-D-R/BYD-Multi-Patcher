@@ -26,7 +26,7 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 /** Selects, applies the ABRP BYD profile, signs, and stages a compatible APK set. */
-final class AbrpInstallEngine {
+final class Abrp717InstallEngine {
     interface Progress { void onProgress(String message); }
 
     private static final int[] DENSITIES = {120, 160, 213, 240, 320, 480, 640};
@@ -34,7 +34,7 @@ final class AbrpInstallEngine {
     private static final String DEBUG_AUTHORITY = "com.iternio.abrpapp.byddebug.startuplog";
     private static final String DEBUG_ASSET = "abrp_debug_logger/classes.dex";
 
-    private AbrpInstallEngine() {}
+    private Abrp717InstallEngine() {}
 
     static List<File> prepareInstallBundle(Context context, File sourceApkm, File outputDir,
                                            boolean directBydBattery,
@@ -42,7 +42,7 @@ final class AbrpInstallEngine {
                                            boolean nativeBydTts,
                                            boolean enableDebugLogging,
                                            Progress progress) throws Exception {
-        AbrpSourceValidator.Validation validation = AbrpSourceValidator.validateSource(sourceApkm);
+        Abrp717SourceValidator.Validation validation = Abrp717SourceValidator.validateSource(sourceApkm);
         if (!validation.ok) throw new IllegalArgumentException(validation.detail);
         if (!outputDir.exists() && !outputDir.mkdirs()) {
             throw new IllegalStateException("Cannot create ABRP install directory");
@@ -144,23 +144,23 @@ final class AbrpInstallEngine {
                 if (isV1Signature(name) || "stamp-cert-sha256".equals(name)) continue;
                 byte[] data = IoUtil.readAll(source.getInputStream(entry));
                 if ("AndroidManifest.xml".equals(name)) {
-                    data = AbrpPatchUtil.patchManifestForByd(data, directBydBattery, nativeBydTts);
+                    data = Abrp717PatchUtil.patchManifestForByd(data, directBydBattery, nativeBydTts);
                     if (enableDebugLogging) {
                         data = ManifestElementUtil.addApplicationProvider(
                                 data, DEBUG_PROVIDER, DEBUG_AUTHORITY, true);
                     }
                     manifestPatched = true;
                 } else if ("assets/index.android.bundle".equals(name)) {
-                    data = AbrpPatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
+                    data = Abrp717PatchUtil.patchHermesBundle(data, autoDayNightDefault, nativeBydTts);
                     bundlePatched = true;
                 } else if ("classes3.dex".equals(name)) {
-                    if (directBydBattery) data = AbrpDexUtil.makeMainApplicationSubclassable(data);
+                    if (directBydBattery) data = Abrp717DexUtil.makeMainApplicationSubclassable(data);
                     mainApplicationDexPatched = true;
                 } else if ("classes5.dex".equals(name)) {
-                    data = AbrpDexUtil.forceAndroidLocationManager(data);
+                    data = Abrp717DexUtil.forceAndroidLocationManager(data);
                     locationDexPatched = true;
                 } else if ("classes7.dex".equals(name)) {
-                    if (nativeBydTts) data = AbrpDexUtil.redirectTextToSpeechToByd(data);
+                    if (nativeBydTts) data = Abrp717DexUtil.redirectTextToSpeechToByd(data);
                     ttsDexPatched = true;
                 }
                 writeEntry(zip, counted.count, entry, data);
@@ -171,7 +171,7 @@ final class AbrpInstallEngine {
 
             if (hookNeeded) {
                 byte[] directDex;
-                try (InputStream in = context.getAssets().open("abrp_direct_hook/classes.dex")) {
+                try (InputStream in = context.getAssets().open("abrp_direct_hook_717/classes.dex")) {
                     directDex = IoUtil.readAll(in);
                 }
                 if (directDex.length < 256 || directDex[0] != 'd' || directDex[1] != 'e' || directDex[2] != 'x') {
@@ -222,20 +222,20 @@ final class AbrpInstallEngine {
                 throw new IOException("Patched ABRP base.apk is incomplete or has an unexpected BYD Multi Patcher runtime/debug DEX");
             }
             byte[] manifestBytes = IoUtil.readAll(zip.getInputStream(manifest));
-            AbrpPatchUtil.verifyPatchedManifest(manifestBytes, directBydBattery, nativeBydTts);
+            Abrp717PatchUtil.verifyPatchedManifest(manifestBytes, directBydBattery, nativeBydTts);
             int debugProviders = ManifestElementUtil.countApplicationProvider(manifestBytes, DEBUG_PROVIDER);
             int expectedDebugProviders = enableDebugLogging ? 1 : 0;
             if (debugProviders != expectedDebugProviders) {
                 throw new IOException("Expected " + expectedDebugProviders
                         + " ABRP debug provider(s), found " + debugProviders);
             }
-            AbrpPatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
+            Abrp717PatchUtil.verifyPatchedHermes(IoUtil.readAll(zip.getInputStream(bundle)), autoDayNightDefault, nativeBydTts);
             if (directBydBattery) {
-                AbrpDexUtil.verifyMainApplicationSubclassable(IoUtil.readAll(zip.getInputStream(classes3)));
+                Abrp717DexUtil.verifyMainApplicationSubclassable(IoUtil.readAll(zip.getInputStream(classes3)));
             }
-            AbrpDexUtil.verifyAndroidLocationManagerForced(IoUtil.readAll(zip.getInputStream(classes5)));
-            if (nativeBydTts) AbrpDexUtil.verifyTextToSpeechRedirect(IoUtil.readAll(zip.getInputStream(classes7)));
-            else AbrpDexUtil.verifyTextToSpeechStock(IoUtil.readAll(zip.getInputStream(classes7)));
+            Abrp717DexUtil.verifyAndroidLocationManagerForced(IoUtil.readAll(zip.getInputStream(classes5)));
+            if (nativeBydTts) Abrp717DexUtil.verifyTextToSpeechRedirect(IoUtil.readAll(zip.getInputStream(classes7)));
+            else Abrp717DexUtil.verifyTextToSpeechStock(IoUtil.readAll(zip.getInputStream(classes7)));
             if (hookNeeded) {
                 byte[] directDex = IoUtil.readAll(zip.getInputStream(directHook));
                 if (directDex.length < 256 || directDex[0] != 'd' || directDex[1] != 'e' || directDex[2] != 'x') {

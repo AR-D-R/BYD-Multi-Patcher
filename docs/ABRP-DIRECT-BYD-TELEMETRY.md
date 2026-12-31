@@ -1,4 +1,4 @@
-# ABRP 7.1.7 direct BYD telemetry proof
+# ABRP 8.0.5 direct BYD telemetry proof
 
 ## Purpose
 
@@ -15,7 +15,7 @@ The patch does **not** upload the local SOC to Iternio and does not require a Ge
 
 ## Why the stream hook
 
-ABRP 7.1.7 already subscribes to the v2 telemetry stream using `/2/tlm?vehicleIds=...`. Replacing only that response lets ABRP continue to parse and dispatch telemetry through its own existing JavaScript path. This avoids adding a custom Java-to-Hermes bridge for the first proof.
+ABRP 8.0.5 already subscribes to the v2 telemetry stream using `/2/tlm?vehicleIds=...`. Replacing only that response lets ABRP continue to parse and dispatch telemetry through its own existing JavaScript path. This avoids adding a custom Java-to-Hermes bridge for the first proof.
 
 The synthetic point is intentionally small:
 
@@ -28,7 +28,7 @@ It is sent as an SSE `data:` event every 2 seconds. `frac` is a fraction, so 73%
 ## BlueStacks test
 
 1. Build BYD Multi Patcher in Android Studio.
-2. Select ABRP 7.1.7 and leave **Direct BYD battery data** enabled.
+2. Select ABRP 8.0.5 and leave **Direct BYD battery data** enabled.
 3. Patch/install the supplied ABRP APKM in BlueStacks.
 5. Open ABRP and select/configure one vehicle.
 6. Look for:

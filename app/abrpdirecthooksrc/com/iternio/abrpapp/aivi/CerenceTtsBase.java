@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Shared BYD/Telenav Cerence Ark implementation behind the tiny
- * android.speech.tts facade class used by patched ABRP 7.1.7.  ABRP continues to use its stock RN-TTS
+ * android.speech.tts facade class used by patched ABRP 8.0.5.  ABRP continues to use its stock RN-TTS
  * module; the DEX type descriptor is redirected to this class at patch time.
  *
  * This class loads the Cerence Ark implementation and data already installed
@@ -54,7 +54,7 @@ public class CerenceTtsBase {
     private static final String LOGGER_CONFIG = "cerence.ark.assistant.common.Logger$Config";
 
     private static final String ZOE_ID = "enu_zoe-ml_embedded-pro_2-2-2_female";
-    // ABRP fresh-state aliases. These exact strings already exist in ABRP 7.1.7's
+    // ABRP fresh-state aliases. These exact strings already exist in ABRP 8.0.5's
     // Hermes string table, so the patch can preselect the BYD engine without expanding HBC.
     // "en" remains the fresh-install default alias when an English voice is actually
     // installed, but every Cerence voice reported by the car is exposed to ABRP.
